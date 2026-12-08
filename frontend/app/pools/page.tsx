@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { getPools } from '@/lib/api';
+import { getPools, getXlmPrice } from '@/lib/api';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { SkeletonCard } from '@/components/Skeleton';
 import { GrantPool } from '@/types';
@@ -9,12 +9,15 @@ import { GrantPool } from '@/types';
 export default function PoolsPage() {
   const [pools, setPools] = useState<GrantPool[]>([]);
   const [loading, setLoading] = useState(true);
+  const [xlmUsd, setXlmUsd] = useState<number | null>(null);
 
   useEffect(() => {
     getPools().then((data) => {
       setPools(data);
       setLoading(false);
     });
+    // Reflector XLM/USD via backend; null simply hides USD estimates.
+    getXlmPrice().then((price) => setXlmUsd(price?.priceUsd ?? null));
   }, []);
 
   return (
@@ -64,7 +67,13 @@ export default function PoolsPage() {
                 <h3 className="font-semibold text-gray-900 dark:text-gray-50 mb-1">{pool.name}</h3>
                 <p className="text-sm text-gray-500 line-clamp-2 mb-4">{pool.description}</p>
                 <div className="flex justify-between items-center text-xs font-mono text-gray-400 gap-4">
-                  <span>{(pool.remaining_amount / 10_000_000).toFixed(0)} XLM left</span>
+                  <span>
+                    {(pool.remaining_amount / 10_000_000).toFixed(0)} XLM left
+                    {xlmUsd !== null &&
+                      pool.token ===
+                        'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC' &&
+                      ` ≈ $${((pool.remaining_amount / 10_000_000) * xlmUsd).toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
+                  </span>
                   <CountdownTimer deadline={pool.deadline} />
                 </div>
               </div>

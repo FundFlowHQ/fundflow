@@ -94,3 +94,20 @@ export async function getLeaderboard(period: 'all' | 'month' = 'all'): Promise<L
     return [];
   }
 }
+export interface XlmPrice {
+  asset: 'XLM';
+  priceUsd: number | null;
+  timestamp?: number;
+  source: string;
+}
+
+/** Latest XLM/USD from the Reflector oracle (via the backend).
+ *  Returns null when unavailable so the UI can hide USD estimates. */
+export async function getXlmPrice(): Promise<XlmPrice | null> {
+  try {
+    const { data } = await api.get('/prices/xlm');
+    return data?.priceUsd ? data : null;
+  } catch {
+    return null;
+  }
+}
