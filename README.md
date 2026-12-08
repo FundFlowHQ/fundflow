@@ -13,6 +13,44 @@ FundFlow is an open-source decentralized application that enables organizations,
 
 Grant creators deposit XLM into a smart contract pool. Contributors submit proposals on-chain. The community votes on applications, and funds are distributed automatically to approved contributors — no intermediaries, no trust required.
 
+## The problem
+
+Open-source builders — especially outside major tech hubs — often depend on
+small community grants that are decided in chats and paid by hand, with no
+public record of who applied, who voted, or where the money went. FundFlow
+puts that whole flow on Stellar: a community locks XLM or USDC in a Soroban
+grant pool, contributors apply on-chain, votes are recorded on-chain, and
+approved applicants are paid directly to their Stellar wallet. Anyone can
+audit a pool's balance and payouts.
+
+## Try the demo in 60 seconds
+
+1. Open the [live demo](https://fundflow-nrk8.vercel.app) (Stellar **testnet**).
+   The backend sleeps on a free tier, so the first load can take up to
+   ~60 seconds — after that it is fast.
+2. Open **Grant pools** and look at the seeded active pool,
+   "Stellar Open Source Builders Fund". XLM pools also show an approximate
+   USD value from the Reflector price oracle.
+3. To transact, install [Freighter](https://www.freighter.app), switch it to
+   **Testnet**, fund it from the testnet faucet, then connect and apply to a
+   pool or create your own.
+
+## Stellar tools used
+
+- **Soroban smart contract** — pools, applications, voting, distribution,
+  reclaiming unclaimed funds (`contract/fundflow-contract`).
+- **Freighter** — wallet connection and local transaction signing.
+- **Reflector** (SEP-40 price oracle) — the backend reads the latest
+  XLM/USD price from Reflector's testnet feed
+  (`backend/src/services/reflector.ts`, `GET /prices/xlm`) and the pools
+  page displays each XLM pool's approximate USD value. If the oracle is
+  unreachable, the estimate is hidden rather than guessed.
+- **Stellar Horizon + Soroban RPC** — on-chain reads and transaction
+  building (`@stellar/stellar-sdk`).
+
+See [docs/HACKATHON.md](docs/HACKATHON.md) for hackathon submission notes,
+including what is *not* integrated yet.
+
 ## Features
 
 **Grant pool creation**
@@ -163,6 +201,7 @@ Open http://localhost:3000 in your browser.
 | POST | `/applications` | Submit an application |
 | POST | `/applications/:id/vote` | Vote on an application |
 | POST | `/applications/:id/distribute` | Distribute funds |
+| GET | `/prices/xlm` | Latest XLM/USD from the Reflector oracle (`priceUsd: null` if unavailable) |
 | GET | `/health` | API health check |
 
 ## Deployed contract (testnet)
@@ -207,10 +246,32 @@ Looking for something to work on? Check our open issues — issues labeled `good
 - [x] Stellar Explorer links for on-chain data
 - [x] Loading skeletons for faster perceived load times
 - [x] Withdraw unclaimed funds after the pool deadline
-- [ ] Add token support beyond XLM (USDC, custom tokens)
+- [x] Add USDC support for creating pools (XLM or testnet USDC)
+- [ ] Add custom-token support beyond XLM/USDC
 - [ ] Add proposal IPFS storage for long-form content
 - [ ] Add multi-sig voting support
 - [ ] Add grant milestone tracking
+
+## Testing
+
+Contract unit tests (pool creation, applications, voting, distribution,
+withdrawals) live alongside the contract:
+
+```bash
+cd contract/fundflow-contract
+cargo test
+```
+
+## Known limitations
+
+- Runs on Stellar **testnet**; the USDC issuer configured in the backend is
+  Circle's testnet issuer, so a mainnet deployment must change it.
+- The hosted backend is on a free tier that sleeps when idle; the first
+  request after a quiet period can take 30–60 seconds.
+- Wallet onboarding currently requires the Freighter extension; seedless
+  onboarding (e.g. Cavos / Passkey Kit) is planned, not yet integrated.
+- USD pool estimates come from Reflector's testnet feed and are
+  approximate; they are display-only and never used to move funds.
 
 ## License
 
