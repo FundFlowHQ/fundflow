@@ -11,6 +11,7 @@ import { SkeletonDetail } from '@/components/Skeleton';
 import { StellarLink } from '@/components/StellarLink';
 import { CONTRACT_ID } from '@/lib/stellar';
 import PoolAnalytics from '@/components/PoolAnalytics';
+import MilestoneEscrow from '@/components/MilestoneEscrow';
 import { GrantPool, Application } from '@/types';
 import { getIPFSUrl, fetchFromIPFS } from '@/lib/ipfs';
 
@@ -262,6 +263,8 @@ export default function PoolDetailPage() {
           </div>
         )}
       </div>
+
+      <MilestoneEscrow poolId={poolId} poolName={pool.name} />
 
       {isCreator && applications.length > 0 && (
         <PoolAnalytics pool={pool} applications={applications} />

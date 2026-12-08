@@ -5,6 +5,7 @@ import poolsRouter from './routes/pools';
 import applicationsRouter from './routes/applications';
 import leaderboardRouter from './routes/leaderboard';
 import pricesRouter from './routes/prices';
+import escrowRouter from './routes/escrow';
 
 dotenv.config();
 
@@ -19,6 +20,7 @@ app.use('/pools', poolsRouter);
 app.use('/applications', applicationsRouter);
 app.use('/leaderboard', leaderboardRouter);
 app.use('/prices', pricesRouter);
+app.use('/escrow', escrowRouter);
 
 // Health check
 app.get('/health', (req, res) => {
