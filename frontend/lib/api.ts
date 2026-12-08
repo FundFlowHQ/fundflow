@@ -111,3 +111,57 @@ export async function getXlmPrice(): Promise<XlmPrice | null> {
     return null;
   }
 }
+
+export interface EscrowStatus {
+  provider: string;
+  configured: boolean;
+  apiUrl: string;
+  network: string;
+}
+
+/** Whether Trustless Work milestone escrow is enabled on the backend. */
+export async function getEscrowStatus(): Promise<EscrowStatus | null> {
+  try {
+    const { data } = await api.get('/escrow/status');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export interface MilestoneEscrowResult {
+  unsignedTransaction?: string;
+  contractId?: string;
+  error?: string;
+  [key: string]: unknown;
+}
+
+/** Build an unsigned Trustless Work milestone-escrow deploy XDR. */
+export async function createMilestoneEscrow(payload: {
+  signer: string;
+  receiver: string;
+  title: string;
+  description: string;
+  amount: number;
+  milestones: string[];
+  engagementId: string;
+}): Promise<MilestoneEscrowResult | null> {
+  try {
+    const { data } = await api.post('/escrow/milestone', payload);
+    return data;
+  } catch (e: any) {
+    return { error: e?.response?.data?.error || 'Escrow request failed' };
+  }
+}
+
+/** Submit a Freighter-signed escrow XDR via the backend. */
+export async function sendEscrowTransaction(
+  signedXdr: string
+): Promise<MilestoneEscrowResult | null> {
+  try {
+    const { data } = await api.post('/escrow/send', { signedXdr });
+    return data;
+  } catch (e: any) {
+    return { error: e?.response?.data?.error || 'Escrow submission failed' };
+  }
+}

@@ -45,11 +45,19 @@ audit a pool's balance and payouts.
   (`backend/src/services/reflector.ts`, `GET /prices/xlm`) and the pools
   page displays each XLM pool's approximate USD value. If the oracle is
   unreachable, the estimate is hidden rather than guessed.
+- **Trustless Work** (escrow-as-a-service) — optional milestone escrow
+  for approved grants: instead of paying out immediately, a pool creator
+  can lock USDC in a Trustless Work single-release escrow that releases
+  to the applicant only after their milestone is completed and approved
+  (`backend/src/services/trustlessWork.ts`, `/escrow/*` API, milestone
+  panel on each pool page). The API key stays server-side; every write
+  returns an unsigned XDR signed in Freighter. Disabled gracefully when
+  not configured (see below).
 - **Stellar Horizon + Soroban RPC** — on-chain reads and transaction
   building (`@stellar/stellar-sdk`).
 
 See [docs/HACKATHON.md](docs/HACKATHON.md) for hackathon submission notes,
-including what is *not* integrated yet.
+including setup and honest status.
 
 ## Features
 
@@ -87,7 +95,9 @@ fundflow/
 │       │   ├── pools.ts        # Pool endpoints
 │       │   └── applications.ts # Application endpoints
 │       └── services/
-│           └── stellar.ts      # Stellar SDK integration
+│           ├── stellar.ts      # Stellar SDK integration
+│           ├── reflector.ts    # Reflector price oracle
+│           └── trustlessWork.ts # Trustless Work milestone escrow
 └── frontend/                   # Next.js frontend
     └── app/
         ├── page.tsx            # Homepage
@@ -147,6 +157,16 @@ PORT=3001
 # Optional — defaults to Stellar testnet if omitted
 SOROBAN_RPC_URL=https://soroban-testnet.stellar.org
 HORIZON_URL=https://horizon-testnet.stellar.org
+
+# Optional — Trustless Work milestone escrow (omit to disable it;
+# pools, voting and Reflector pricing work without it).
+# Request a testnet key in the Trustless Work BackOffice dApp:
+# https://dapp.trustlesswork.com (Settings -> API Keys).
+TRUSTLESS_WORK_API_KEY=<server-side only, never expose to the frontend>
+TRUSTLESS_WORK_API_URL=https://dev.api.trustlesswork.com
+TRUSTLESS_WORK_USDC_ISSUER=<testnet USDC issuer G... address>
+# TRUSTLESS_WORK_PLATFORM_ADDRESS=<G... that receives the platform fee; defaults to escrow signer>
+# TRUSTLESS_WORK_PLATFORM_FEE=1
 ```
 
 `CONTRACT_ID` should match the ID of the deployed contract from step 2. `ADMIN_ADDRESS` is used for read-only contract calls (e.g. fetching pool data) and should be a funded testnet account.
@@ -202,6 +222,13 @@ Open http://localhost:3000 in your browser.
 | POST | `/applications/:id/vote` | Vote on an application |
 | POST | `/applications/:id/distribute` | Distribute funds |
 | GET | `/prices/xlm` | Latest XLM/USD from the Reflector oracle (`priceUsd: null` if unavailable) |
+| GET | `/escrow/status` | Whether Trustless Work milestone escrow is configured |
+| POST | `/escrow/milestone` | Build unsigned Trustless Work escrow deploy XDR (503 if not configured) |
+| POST | `/escrow/fund` | Build unsigned escrow funding XDR |
+| POST | `/escrow/milestone-status` | Build unsigned milestone-completed XDR (applicant) |
+| POST | `/escrow/approve` | Build unsigned milestone-approval XDR (creator) |
+| POST | `/escrow/release` | Build unsigned release-funds XDR |
+| POST | `/escrow/send` | Submit a Freighter-signed escrow XDR |
 | GET | `/health` | API health check |
 
 ## Deployed contract (testnet)
@@ -250,7 +277,7 @@ Looking for something to work on? Check our open issues — issues labeled `good
 - [ ] Add custom-token support beyond XLM/USDC
 - [ ] Add proposal IPFS storage for long-form content
 - [ ] Add multi-sig voting support
-- [ ] Add grant milestone tracking
+- [x] Add grant milestone tracking (Trustless Work milestone escrow, env-gated)
 
 ## Testing
 
@@ -270,6 +297,12 @@ cargo test
   request after a quiet period can take 30–60 seconds.
 - Wallet onboarding currently requires the Freighter extension; seedless
   onboarding (e.g. Cavos / Passkey Kit) is planned, not yet integrated.
+- Trustless Work milestone escrow needs a Trustless Work API key and
+  testnet USDC issuer configured on the backend (see above); without
+  them the escrow panel reports itself disabled. Escrow parties need a
+  USDC trustline and testnet XLM for fees. The escrow flow still needs
+  a live end-to-end testnet verification (deploy -> fund -> complete ->
+  approve -> release) once a key is configured.
 - USD pool estimates come from Reflector's testnet feed and are
   approximate; they are display-only and never used to move funds.
 

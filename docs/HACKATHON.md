@@ -16,16 +16,36 @@ to their Stellar wallet. Best-fit tracks: **Open / Builder Tools** and
   (`backend/src/services/reflector.ts`) and the pools page shows each
   XLM pool's approximate USD value. If the oracle is unreachable the
   endpoint returns `priceUsd: null` and the UI hides the estimate.
+- **Trustless Work** (escrow-as-a-service) — optional milestone escrow
+  for approved grants (`backend/src/services/trustlessWork.ts`,
+  `backend/src/routes/escrow.ts`, milestone panel on pool pages).
+  A creator locks USDC in a single-release escrow; the applicant marks
+  the milestone complete with evidence, the creator approves, and funds
+  release to the applicant. The API key is server-side only; writes
+  return unsigned XDRs signed in Freighter.
 - **Stellar Horizon + Soroban RPC** — pool/application reads and
   transaction building in the backend.
 
-## Not yet integrated (honest status)
+That is two bonus-listed ecosystem tools: **Reflector + Trustless Work**.
 
-A second bonus-listed tool (Cavos / Passkey Kit seedless onboarding, or
-Trustless Work escrow) is **not** integrated yet. Seedless onboarding is
-the planned next step so non-crypto grant applicants can apply without a
-seed phrase; it needs its own wallet-flow testing before it can be
-claimed. No Fystack/Gaian integration is claimed.
+## Honest status / setup still needed
+
+- Trustless Work escrow is **env-gated**: it activates only when
+  `TRUSTLESS_WORK_API_KEY` and `TRUSTLESS_WORK_USDC_ISSUER` are set on
+  the backend (request a free testnet key in the Trustless Work
+  BackOffice dApp, Settings -> API Keys; testnet API base URL
+  `https://dev.api.trustlesswork.com`). Until then `GET /escrow/status`
+  reports `configured: false`, escrow routes return 503, and the UI
+  panel says escrow is not enabled — pools/voting/Reflector are
+  unaffected.
+- After configuring the key and redeploying, verify live:
+  `GET /escrow/status` -> `configured: true`, then run one testnet
+  escrow end to end (create on a pool page -> fund -> applicant marks
+  milestone complete -> creator approves -> release). Parties need
+  testnet USDC trustlines and XLM for fees. This live verification has
+  not been done yet because it needs the maintainer's API key.
+- Seedless onboarding (Cavos / Passkey Kit) is **not** integrated;
+  Freighter is still required. No Fystack/Gaian integration is claimed.
 
 ## Demo notes for judges
 
