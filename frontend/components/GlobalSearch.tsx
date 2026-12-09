@@ -14,7 +14,7 @@ interface ContributorHit {
  * (wallet address, derived from real pool creators + applicants).
  * Data is fetched lazily on first focus, once.
  */
-export default function GlobalSearch({ onNavigate }: { onNavigate?: () => void }) {
+export default function GlobalSearch({ onNavigate, widthClass = 'w-full sm:w-56' }: { onNavigate?: () => void; widthClass?: string }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [pools, setPools] = useState<GrantPool[]>([]);
@@ -63,7 +63,7 @@ export default function GlobalSearch({ onNavigate }: { onNavigate?: () => void }
   }
 
   return (
-    <div ref={boxRef} className="relative w-full sm:w-56">
+    <div ref={boxRef} className={`relative ${widthClass}`}>
       <input
         type="search"
         value={query}
