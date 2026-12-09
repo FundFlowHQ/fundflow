@@ -33,3 +33,18 @@ export interface WalletState {
   isConnecting: boolean;
   error: string | null;
 }
+export interface ContributorProfile {
+  address: string;
+  name: string;
+  github: string;
+  bio: string;
+  updatedAt: string;
+}
+
+export interface ApplicationComment {
+  id: number;
+  appId: number;
+  author: string;
+  body: string;
+  createdAt: string;
+}

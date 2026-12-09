@@ -209,3 +209,76 @@ export async function sendEscrowTransaction(
     return { error: e?.response?.data?.error || 'Escrow submission failed' };
   }
 }
+
+export interface ContributorProfile {
+  address: string;
+  name: string;
+  github: string;
+  bio: string;
+  updatedAt: string;
+}
+
+export interface ApplicationComment {
+  id: number;
+  appId: number;
+  author: string;
+  body: string;
+  createdAt: string;
+}
+
+/** Saved contributor profile for a wallet, or null if none saved yet.
+ *  Profiles are stored in backend memory (no database yet). */
+export async function getProfile(address: string): Promise<ContributorProfile | null> {
+  try {
+    const { data } = await api.get(`/community/profiles/${address}`);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveProfile(payload: {
+  address: string;
+  name: string;
+  github: string;
+  bio: string;
+}): Promise<ContributorProfile | null> {
+  try {
+    const { data } = await api.post('/community/profiles', payload);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function getComments(appId: number): Promise<ApplicationComment[]> {
+  try {
+    const { data } = await api.get(`/community/comments/${appId}`);
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function postComment(
+  appId: number,
+  author: string,
+  body: string
+): Promise<ApplicationComment | null> {
+  try {
+    const { data } = await api.post(`/community/comments/${appId}`, { author, body });
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+/** Every application across all pools (for profiles/leaderboard/analytics).
+ *  Derived from the same on-chain pool/application endpoints; pool counts
+ *  are small, so this fans out one request per pool. */
+export async function getAllApplications(
+  pools: GrantPool[]
+): Promise<Application[]> {
+  const perPool = await Promise.all(pools.map((pool) => getApplications(pool.id)));
+  return perPool.flat();
+}

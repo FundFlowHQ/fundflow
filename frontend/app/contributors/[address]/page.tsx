@@ -1,0 +1,219 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import {
+  getAllApplications,
+  getPools,
+  getProfile,
+  saveProfile,
+  ContributorProfile,
+} from '@/lib/api';
+import { useWallet } from '@/lib/wallet';
+import { ApplicationStatusBadge } from '@/components/StatusBadge';
+import { StellarLink } from '@/components/StellarLink';
+import { Application, GrantPool } from '@/types';
+
+/**
+ * Contributor profile: saved name/GitHub/bio (backend in-memory store)
+ * plus past grants derived from on-chain pool/application data.
+ */
+export default function ContributorPage() {
+  const params = useParams();
+  const address = String(params.address ?? '');
+  const { address: connectedAddress } = useWallet();
+  const [profile, setProfile] = useState<ContributorProfile | null>(null);
+  const [pools, setPools] = useState<GrantPool[]>([]);
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState('');
+  const [github, setGithub] = useState('');
+  const [bio, setBio] = useState('');
+  const [saveStatus, setSaveStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!address) return;
+    (async () => {
+      const [profileData, poolData] = await Promise.all([getProfile(address), getPools()]);
+      const apps = await getAllApplications(poolData);
+      setProfile(profileData);
+      setPools(poolData);
+      setApplications(apps.filter((a) => a.applicant === address));
+      if (profileData) {
+        setName(profileData.name);
+        setGithub(profileData.github);
+        setBio(profileData.bio);
+      }
+      setLoading(false);
+    })();
+  }, [address]);
+
+  const funded = useMemo(
+    () => applications.filter((a) => a.is_approved),
+    [applications]
+  );
+  const totalReceivedXlm =
+    funded.reduce((sum, a) => sum + Number(a.amount_requested), 0) / 10_000_000;
+  const createdPools = pools.filter((p) => p.creator === address);
+  const isSelf = connectedAddress === address;
+
+  async function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    const saved = await saveProfile({ address, name, github, bio });
+    if (saved) {
+      setProfile(saved);
+      setSaveStatus('Profile saved.');
+    } else {
+      setSaveStatus('Could not save. Check the GitHub username and try again.');
+    }
+  }
+
+  if (loading) {
+    return <p className="text-sm text-gray-400 font-mono py-20 text-center">Loading profile…</p>;
+  }
+
+  const inputClasses =
+    'w-full px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-sm text-gray-900 dark:text-gray-100';
+
+  return (
+    <div>
+      <Link href="/leaderboard" className="text-sm text-blue-500 hover:underline">
+        ← Back to leaderboard
+      </Link>
+
+      <div className="mt-8 p-4 sm:p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
+        <div className="flex items-center gap-4 mb-4">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-500 font-semibold text-lg">
+            {(profile?.name || address).slice(0, 1).toUpperCase()}
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50">
+              {profile?.name || 'Contributor'}
+            </h1>
+            <StellarLink address={address} />
+          </div>
+        </div>
+
+        {profile?.bio && <p className="text-sm text-gray-500 mb-3">{profile.bio}</p>}
+        {profile?.github && (
+          <p className="text-sm mb-4">
+            GitHub:{' '}
+            <a
+              href={`https://github.com/${profile.github}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-blue-600 hover:underline"
+            >
+              @{profile.github}
+            </a>
+          </p>
+        )}
+        {!profile && (
+          <p className="text-sm text-gray-400 mb-4">
+            This contributor has not saved a profile yet. Grant history below comes from
+            on-chain pool data.
+          </p>
+        )}
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+          {[
+            { label: 'XLM received', value: totalReceivedXlm.toLocaleString('en-US', { maximumFractionDigits: 0 }) },
+            { label: 'Grants funded', value: String(funded.length) },
+            { label: 'Applications', value: String(applications.length) },
+            { label: 'Pools created', value: String(createdPools.length) },
+          ].map((s) => (
+            <div key={s.label} className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900">
+              <p className="text-xs font-mono text-gray-400 mb-1">{s.label}</p>
+              <p className="font-semibold text-gray-900 dark:text-gray-50">{s.value}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {isSelf && (
+        <form
+          onSubmit={handleSave}
+          className="mt-6 p-4 sm:p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 flex flex-col gap-3"
+        >
+          <h2 className="text-sm font-mono text-gray-400 uppercase tracking-widest">
+            Edit your profile
+          </h2>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Display name"
+            aria-label="Display name"
+            maxLength={80}
+            className={inputClasses}
+          />
+          <input
+            value={github}
+            onChange={(e) => setGithub(e.target.value)}
+            placeholder="GitHub username"
+            aria-label="GitHub username"
+            className={inputClasses}
+          />
+          <textarea
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            placeholder="Short bio"
+            aria-label="Bio"
+            maxLength={500}
+            rows={3}
+            className={inputClasses}
+          />
+          <button
+            type="submit"
+            className="px-4 py-2.5 min-h-[44px] bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 transition-colors self-start"
+          >
+            Save profile
+          </button>
+          <p className="text-xs text-gray-400">
+            Profiles are stored on the backend without a database yet, so they reset when
+            the backend restarts.
+          </p>
+          {saveStatus && <p className="text-sm text-gray-500">{saveStatus}</p>}
+        </form>
+      )}
+
+      <div className="mt-6 p-4 sm:p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
+        <h2 className="text-sm font-mono text-gray-400 uppercase tracking-widest mb-4">
+          Past grants & applications ({applications.length})
+        </h2>
+        {applications.length === 0 ? (
+          <p className="text-sm text-gray-400">No applications from this wallet yet.</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {applications.map((app) => {
+              const pool = pools.find((p) => p.id === app.pool_id);
+              return (
+                <div key={app.id} className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900">
+                  <div className="flex items-center justify-between gap-3 mb-1">
+                    <Link
+                      href={`/pools/${app.pool_id}`}
+                      className="font-medium text-gray-900 dark:text-gray-50 hover:underline"
+                    >
+                      {pool?.name ?? `Pool #${app.pool_id}`}
+                    </Link>
+                    <ApplicationStatusBadge
+                      isApproved={app.is_approved}
+                      poolClosed={pool ? !pool.is_active : false}
+                    />
+                  </div>
+                  <p className="text-sm text-gray-500 line-clamp-2">{app.proposal}</p>
+                  <p className="text-xs font-mono text-gray-400 mt-2">
+                    {(Number(app.amount_requested) / 10_000_000).toLocaleString('en-US', {
+                      maximumFractionDigits: 0,
+                    })}{' '}
+                    XLM requested · {app.votes} vote{app.votes !== 1 ? 's' : ''}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
