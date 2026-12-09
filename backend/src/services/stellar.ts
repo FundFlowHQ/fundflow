@@ -250,3 +250,45 @@ export async function getApplication(appId: number) {
     return null;
   }
 }
+
+async function buildContractTransaction(params: {
+  caller: string;
+  method: string;
+  args: StellarSdk.xdr.ScVal[];
+}) {
+  const contract = new StellarSdk.Contract(getContractId());
+  const account = await server.getAccount(params.caller);
+  const tx = new StellarSdk.TransactionBuilder(account, {
+    fee: StellarSdk.BASE_FEE,
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(contract.call(params.method, ...params.args))
+    .setTimeout(30)
+    .build();
+  const prepared = await server.prepareTransaction(tx);
+  return prepared.toXDR();
+}
+
+/** Unsigned XDR for contract vote(voter, app_id). */
+export async function buildVoteTransaction(params: { appId: number; voter: string }) {
+  return buildContractTransaction({
+    caller: params.voter,
+    method: 'vote',
+    args: [
+      StellarSdk.nativeToScVal(params.voter, { type: 'address' }),
+      StellarSdk.nativeToScVal(params.appId, { type: 'u64' }),
+    ],
+  });
+}
+
+/** Unsigned XDR for contract distribute(caller, app_id). Caller must be the pool creator. */
+export async function buildDistributeTransaction(params: { appId: number; caller: string }) {
+  return buildContractTransaction({
+    caller: params.caller,
+    method: 'distribute',
+    args: [
+      StellarSdk.nativeToScVal(params.caller, { type: 'address' }),
+      StellarSdk.nativeToScVal(params.appId, { type: 'u64' }),
+    ],
+  });
+}

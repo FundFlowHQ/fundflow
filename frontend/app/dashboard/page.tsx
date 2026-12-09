@@ -2,7 +2,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useWallet } from '@/lib/wallet';
-import { getPools } from '@/lib/api';
+import { getPools, saveEmailPreference } from '@/lib/api';
+import TransactionHistory from '@/components/TransactionHistory';
+import { PoolStatusBadge } from '@/components/StatusBadge';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { SkeletonListRow } from '@/components/Skeleton';
 import { StellarLink } from '@/components/StellarLink';
@@ -12,6 +14,8 @@ export default function DashboardPage() {
   const { address, isConnected, connect } = useWallet();
   const [pools, setPools] = useState<GrantPool[]>([]);
   const [loading, setLoading] = useState(true);
+  const [email, setEmail] = useState('');
+  const [emailStatus, setEmailStatus] = useState<string | null>(null);
 
   useEffect(() => {
     if (!address) return;
@@ -20,6 +24,31 @@ export default function DashboardPage() {
       setLoading(false);
     });
   }, [address]);
+
+  const stats = {
+    total: pools.length,
+    active: pools.filter((p) => p.is_active).length,
+    remainingXlm:
+      pools.reduce((sum, p) => sum + Number(p.remaining_amount), 0) / 10_000_000,
+    distributedXlm:
+      pools.reduce(
+        (sum, p) => sum + (Number(p.total_amount) - Number(p.remaining_amount)),
+        0
+      ) / 10_000_000,
+  };
+
+  async function handleSaveEmail(e: React.FormEvent) {
+    e.preventDefault();
+    if (!address || !email) return;
+    const result = await saveEmailPreference(address, email);
+    setEmailStatus(
+      result?.saved
+        ? result.configured
+          ? 'Saved. You will get email notifications for grant activity.'
+          : 'Saved. Email sending is not configured on the backend yet, so notifications will start once it is.'
+        : 'Could not save. Check the email address and try again.'
+    );
+  }
 
   if (!isConnected) {
     return (
@@ -56,6 +85,31 @@ export default function DashboardPage() {
         </Link>
       </div>
 
+      {!loading && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
+          {[
+            { label: 'My pools', value: String(stats.total) },
+            { label: 'Active', value: String(stats.active) },
+            {
+              label: 'XLM remaining',
+              value: stats.remainingXlm.toLocaleString('en-US', { maximumFractionDigits: 0 }),
+            },
+            {
+              label: 'XLM distributed',
+              value: stats.distributedXlm.toLocaleString('en-US', { maximumFractionDigits: 0 }),
+            },
+          ].map((s) => (
+            <div
+              key={s.label}
+              className="p-4 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950"
+            >
+              <p className="text-xs font-mono text-gray-400 mb-1">{s.label}</p>
+              <p className="font-semibold text-gray-900 dark:text-gray-50">{s.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
       <h2 className="text-sm font-mono text-gray-400 uppercase tracking-widest mb-4">
         My grant pools
       </h2>
@@ -88,15 +142,41 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   <CountdownTimer deadline={pool.deadline} />
-                  <span className={`text-xs px-2 py-1 rounded-full font-mono ${pool.is_active ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-gray-100 text-gray-500'}`}>
-                    {pool.is_active ? 'Active' : 'Closed'}
-                  </span>
+                  <PoolStatusBadge isActive={pool.is_active} />
                 </div>
               </div>
             </Link>
           ))}
         </div>
       )}
+      {address && <TransactionHistory address={address} />}
+
+      <section className="mt-10">
+        <h2 className="text-sm font-mono text-gray-400 uppercase tracking-widest mb-4">
+          Email notifications
+        </h2>
+        <form onSubmit={handleSaveEmail} className="flex flex-col sm:flex-row gap-3">
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            aria-label="Email for grant notifications"
+            required
+            className="flex-1 px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-sm text-gray-900 dark:text-gray-100"
+          />
+          <button
+            type="submit"
+            className="px-4 py-2.5 min-h-[44px] bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 transition-colors"
+          >
+            Save email
+          </button>
+        </form>
+        <p className="text-xs text-gray-400 mt-2">
+          Optional. Get notified about new applications, votes, and distributions.
+        </p>
+        {emailStatus && <p className="text-sm text-gray-500 mt-2">{emailStatus}</p>}
+      </section>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import applicationsRouter from './routes/applications';
 import leaderboardRouter from './routes/leaderboard';
 import pricesRouter from './routes/prices';
 import escrowRouter from './routes/escrow';
+import notificationsRouter from './routes/notifications';
 
 dotenv.config();
 
@@ -21,6 +22,7 @@ app.use('/applications', applicationsRouter);
 app.use('/leaderboard', leaderboardRouter);
 app.use('/prices', pricesRouter);
 app.use('/escrow', escrowRouter);
+app.use('/notifications', notificationsRouter);
 
 // Health check
 app.get('/health', (req, res) => {

@@ -74,15 +74,59 @@ export async function submitApplication(payload: {
   }
 }
 
+/** Build an unsigned vote transaction XDR for the voter to sign in Freighter. */
 export async function voteOnApplication(
   appId: number,
   voter: string
-): Promise<boolean> {
+): Promise<{ xdr: string } | null> {
   try {
-    await api.post(`/applications/${appId}/vote`, { voter });
-    return true;
+    const { data } = await api.post(`/applications/${appId}/vote`, { voter });
+    return data?.xdr ? data : null;
   } catch {
-    return false;
+    return null;
+  }
+}
+
+/** Build an unsigned distribute-funds XDR. Caller must be the pool creator. */
+export async function distributeFunds(
+  appId: number,
+  caller: string
+): Promise<{ xdr: string } | null> {
+  try {
+    const { data } = await api.post(`/applications/${appId}/distribute`, { caller });
+    return data?.xdr ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export type GrantEventType =
+  | 'application_submitted'
+  | 'application_voted'
+  | 'funds_distributed';
+
+/** Best-effort email notification after a grant event; never blocks the UI. */
+export async function notifyGrantEvent(
+  type: GrantEventType,
+  ids: { poolId?: number; appId?: number }
+): Promise<void> {
+  try {
+    await api.post('/notifications/event', { type, ...ids });
+  } catch {
+    // Notifications are optional and env-gated on the backend.
+  }
+}
+
+/** Save an email address for grant-activity notifications for this wallet. */
+export async function saveEmailPreference(
+  address: string,
+  email: string
+): Promise<{ saved: boolean; configured: boolean } | null> {
+  try {
+    const { data } = await api.post('/notifications/preferences', { address, email });
+    return data;
+  } catch {
+    return null;
   }
 }
 

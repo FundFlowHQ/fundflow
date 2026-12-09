@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import * as StellarSdk from '@stellar/stellar-sdk';
 import { useWallet, signTransaction } from '@/lib/wallet';
 import { createPool } from '@/lib/api';
+import ConfirmTransactionModal, { TxModalStatus } from '@/components/ConfirmTransactionModal';
 
 const SOROBAN_RPC_URL = 'https://soroban-testnet.stellar.org';
 const NETWORK_PASSPHRASE = StellarSdk.Networks.TESTNET;
@@ -13,6 +14,9 @@ export default function CreatePoolPage() {
   const { address, isConnected, connect } = useWallet();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [txStatus, setTxStatus] = useState<TxModalStatus>('idle');
+  const [txHash, setTxHash] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: '',
     description: '',
@@ -24,9 +28,17 @@ export default function CreatePoolPage() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!address) return;
+    setTxStatus('idle');
+    setTxHash(null);
+    setConfirmOpen(true);
+  }
+
+  async function doCreate() {
+    if (!address) return;
+    setTxStatus('signing');
     setLoading(true);
     setError(null);
 
@@ -41,6 +53,7 @@ export default function CreatePoolPage() {
 
       if (!result || !(result as any).xdr) {
         setError('Failed to prepare transaction.');
+        setTxStatus('error');
         setLoading(false);
         return;
       }
@@ -54,6 +67,7 @@ export default function CreatePoolPage() {
 
       if (!signResult || (signResult as any).error) {
         setError('Transaction signing was cancelled or failed.');
+        setTxStatus('error');
         setLoading(false);
         return;
       }
@@ -67,6 +81,7 @@ export default function CreatePoolPage() {
 
       if (sendResult.status === 'ERROR') {
         setError('Transaction failed to submit.');
+        setTxStatus('error');
         setLoading(false);
         return;
       }
@@ -82,14 +97,18 @@ export default function CreatePoolPage() {
 
       if (getResult.status !== 'SUCCESS') {
         setError('Transaction did not complete successfully.');
+        setTxStatus('error');
         setLoading(false);
         return;
       }
 
-      router.push('/pools');
+      setTxHash(sendResult.hash);
+      setTxStatus('success');
+      setLoading(false);
     } catch (err) {
       console.error('Create pool error:', err);
       setError(err instanceof Error ? err.message : 'Something went wrong.');
+      setTxStatus('error');
       setLoading(false);
     }
   }
@@ -191,6 +210,25 @@ export default function CreatePoolPage() {
           {loading ? 'Creating pool...' : 'Create pool'}
         </button>
       </form>
+      <ConfirmTransactionModal
+        open={confirmOpen}
+        title="Create grant pool"
+        description="Deposit XLM into the Soroban contract to fund this pool. This signs a transaction in Freighter."
+        details={[
+          { label: 'Pool', value: form.name || '—' },
+          { label: 'Amount', value: `${form.amount || '0'} XLM` },
+          { label: 'Deadline', value: form.deadline || '—' },
+        ]}
+        confirmLabel="Create pool"
+        status={txStatus}
+        error={error}
+        txHash={txHash}
+        onCancel={() => {
+          setConfirmOpen(false);
+          if (txStatus === 'success') router.push('/pools');
+        }}
+        onConfirm={doCreate}
+      />
     </div>
   );
 }
