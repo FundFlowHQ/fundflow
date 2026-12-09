@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useWallet } from '@/lib/wallet';
-import { submitApplication } from '@/lib/api';
+import { submitApplication, notifyGrantEvent } from '@/lib/api';
 import { uploadToIPFS } from '@/lib/ipfs';
 
 export default function ApplyPage() {
@@ -52,7 +52,10 @@ export default function ApplyPage() {
 
     setLoading(false);
     setIpfsStatus(null);
-    if (result) router.push(`/pools/${poolId}`);
+    if (result) {
+      void notifyGrantEvent('application_submitted', { poolId });
+      router.push(`/pools/${poolId}`);
+    }
   }
 
   if (!isConnected) {

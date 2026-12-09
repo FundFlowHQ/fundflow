@@ -4,7 +4,18 @@ import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import * as StellarSdk from '@stellar/stellar-sdk';
-import { getPool, getApplications, withdrawPool } from '@/lib/api';
+import {
+  getPool,
+  getApplications,
+  withdrawPool,
+  voteOnApplication,
+  distributeFunds,
+  notifyGrantEvent,
+} from '@/lib/api';
+import ConfirmTransactionModal, {
+  TxModalStatus,
+} from '@/components/ConfirmTransactionModal';
+import { ApplicationStatusBadge, PoolStatusBadge } from '@/components/StatusBadge';
 import { useWallet, signTransaction } from '@/lib/wallet';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { SkeletonDetail } from '@/components/Skeleton';
@@ -80,6 +91,107 @@ export default function PoolDetailPage() {
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
   const [withdrawSuccess, setWithdrawSuccess] = useState(false);
+  const [votedIds, setVotedIds] = useState<number[]>([]);
+  const [pendingTx, setPendingTx] = useState<{
+    title: string;
+    description: string;
+    details: { label: string; value: string }[];
+    confirmLabel: string;
+    buildXdr: () => Promise<string | null>;
+    onSuccess: () => Promise<void> | void;
+  } | null>(null);
+  const [txStatus, setTxStatus] = useState<TxModalStatus>('idle');
+  const [txError, setTxError] = useState<string | null>(null);
+  const [txHash, setTxHash] = useState<string | null>(null);
+
+  // Remember votes in this browser so the button can disable after voting.
+  // The contract also rejects a second vote from the same wallet.
+  useEffect(() => {
+    if (!address) {
+      setVotedIds([]);
+      return;
+    }
+    try {
+      const saved = window.localStorage.getItem(`fundflow-voted-${address}`);
+      setVotedIds(saved ? (JSON.parse(saved) as number[]) : []);
+    } catch {
+      setVotedIds([]);
+    }
+  }, [address]);
+
+  function markVoted(appId: number) {
+    setVotedIds((prev) => {
+      const next = prev.includes(appId) ? prev : [...prev, appId];
+      if (address) {
+        window.localStorage.setItem(`fundflow-voted-${address}`, JSON.stringify(next));
+      }
+      return next;
+    });
+  }
+
+  async function refresh() {
+    const [poolData, appsData] = await Promise.all([
+      getPool(poolId),
+      getApplications(poolId),
+    ]);
+    setPool(poolData);
+    setApplications(appsData);
+  }
+
+  /** Sign an unsigned XDR in Freighter, submit it, and wait for confirmation. */
+  async function signAndSubmit(xdr: string): Promise<string> {
+    if (!address) throw new Error('Connect your wallet first.');
+    const signResult = await signTransaction(xdr, {
+      networkPassphrase: NETWORK_PASSPHRASE,
+      address,
+    });
+    if (!signResult || (signResult as any).error) {
+      throw new Error('Transaction signing was cancelled or failed.');
+    }
+    const signedXdr = (signResult as any).signedTxXdr || (signResult as any).signedXDR;
+    const server = new StellarSdk.rpc.Server(SOROBAN_RPC_URL);
+    const signedTx = StellarSdk.TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
+    const sendResult = await server.sendTransaction(signedTx);
+    if (sendResult.status === 'ERROR') {
+      throw new Error('Transaction failed to submit.');
+    }
+    let getResult = await server.getTransaction(sendResult.hash);
+    let attempts = 0;
+    while (getResult.status === 'NOT_FOUND' && attempts < 15) {
+      await new Promise((r) => setTimeout(r, 1000));
+      getResult = await server.getTransaction(sendResult.hash);
+      attempts++;
+    }
+    if (getResult.status !== 'SUCCESS') {
+      throw new Error('Transaction did not complete successfully.');
+    }
+    return sendResult.hash;
+  }
+
+  async function confirmPendingTx() {
+    if (!pendingTx) return;
+    setTxStatus('signing');
+    setTxError(null);
+    setTxHash(null);
+    try {
+      const xdr = await pendingTx.buildXdr();
+      if (!xdr) throw new Error('Failed to prepare transaction.');
+      const hash = await signAndSubmit(xdr);
+      setTxHash(hash);
+      setTxStatus('success');
+      await pendingTx.onSuccess();
+    } catch (err) {
+      setTxError(err instanceof Error ? err.message : 'Something went wrong.');
+      setTxStatus('error');
+    }
+  }
+
+  function openTxModal(tx: NonNullable<typeof pendingTx>) {
+    setPendingTx(tx);
+    setTxStatus('idle');
+    setTxError(null);
+    setTxHash(null);
+  }
 
   useEffect(() => {
     if (!Number.isFinite(poolId)) return;
@@ -93,69 +205,68 @@ export default function PoolDetailPage() {
     );
   }, [poolId]);
 
-  async function handleWithdraw() {
+  function handleWithdraw() {
     if (!address || !pool) return;
-    setWithdrawing(true);
-    setWithdrawError(null);
-
-    try {
-      const result = await withdrawPool(poolId, address);
-
-      if (!result || !(result as any).xdr) {
-        setWithdrawError('Failed to prepare withdraw transaction.');
+    openTxModal({
+      title: 'Withdraw unclaimed funds',
+      description:
+        'Withdraw the remaining pool balance back to your wallet. This signs a Soroban transaction in Freighter.',
+      details: [
+        { label: 'Pool', value: pool.name },
+        {
+          label: 'Amount',
+          value: `${(Number(pool.remaining_amount) / 10_000_000).toFixed(0)} XLM`,
+        },
+      ],
+      confirmLabel: 'Withdraw',
+      buildXdr: async () => (await withdrawPool(poolId, address))?.xdr ?? null,
+      onSuccess: async () => {
+        setWithdrawSuccess(true);
         setWithdrawing(false);
-        return;
-      }
+        await refresh();
+      },
+    });
+  }
 
-      const xdr = (result as any).xdr as string;
+  function handleVote(app: Application) {
+    if (!address) return;
+    openTxModal({
+      title: 'Vote for this application',
+      description:
+        'Your vote is recorded on-chain and cannot be changed. This signs a Soroban transaction in Freighter.',
+      details: [
+        { label: 'Applicant', value: `${app.applicant.slice(0, 6)}...${app.applicant.slice(-6)}` },
+        { label: 'Requested', value: `${(app.amount_requested / 10_000_000).toFixed(0)} XLM` },
+        { label: 'Current votes', value: String(app.votes) },
+      ],
+      confirmLabel: 'Vote',
+      buildXdr: async () => (await voteOnApplication(app.id, address))?.xdr ?? null,
+      onSuccess: async () => {
+        markVoted(app.id);
+        await refresh();
+        void notifyGrantEvent('application_voted', { appId: app.id });
+      },
+    });
+  }
 
-      const signResult = await signTransaction(xdr, {
-        networkPassphrase: NETWORK_PASSPHRASE,
-        address,
-      });
-
-      if (!signResult || (signResult as any).error) {
-        setWithdrawError('Transaction signing was cancelled or failed.');
-        setWithdrawing(false);
-        return;
-      }
-
-      const signedXdr = (signResult as any).signedTxXdr || (signResult as any).signedXDR;
-
-      const server = new StellarSdk.rpc.Server(SOROBAN_RPC_URL);
-      const signedTx = StellarSdk.TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
-
-      const sendResult = await server.sendTransaction(signedTx);
-
-      if (sendResult.status === 'ERROR') {
-        setWithdrawError('Transaction failed to submit.');
-        setWithdrawing(false);
-        return;
-      }
-
-      let getResult = await server.getTransaction(sendResult.hash);
-      let attempts = 0;
-      while (getResult.status === 'NOT_FOUND' && attempts < 15) {
-        await new Promise((r) => setTimeout(r, 1000));
-        getResult = await server.getTransaction(sendResult.hash);
-        attempts++;
-      }
-
-      if (getResult.status !== 'SUCCESS') {
-        setWithdrawError('Transaction did not complete successfully.');
-        setWithdrawing(false);
-        return;
-      }
-
-      setWithdrawSuccess(true);
-      const refreshed = await getPool(poolId);
-      setPool(refreshed);
-      setWithdrawing(false);
-    } catch (err) {
-      console.error('Withdraw error:', err);
-      setWithdrawError(err instanceof Error ? err.message : 'Something went wrong.');
-      setWithdrawing(false);
-    }
+  function handleDistribute(app: Application) {
+    if (!address || !pool) return;
+    openTxModal({
+      title: 'Distribute grant funds',
+      description:
+        'Send the requested amount from this pool to the applicant. This cannot be undone and signs a Soroban transaction in Freighter.',
+      details: [
+        { label: 'Pool', value: pool.name },
+        { label: 'Applicant', value: `${app.applicant.slice(0, 6)}...${app.applicant.slice(-6)}` },
+        { label: 'Amount', value: `${(app.amount_requested / 10_000_000).toFixed(0)} XLM` },
+      ],
+      confirmLabel: 'Distribute funds',
+      buildXdr: async () => (await distributeFunds(app.id, address))?.xdr ?? null,
+      onSuccess: async () => {
+        await refresh();
+        void notifyGrantEvent('funds_distributed', { appId: app.id });
+      },
+    });
   }
 
   if (loading) {
@@ -164,8 +275,13 @@ export default function PoolDetailPage() {
 
   if (!pool) {
     return (
-      <div className="text-center py-20 text-gray-400 font-mono text-sm">
-        Pool not found.
+      <div className="text-center py-20">
+        <p className="text-gray-400 font-mono text-sm">
+          Pool #{poolId} not found.
+        </p>
+        <Link href="/pools" className="mt-4 inline-block text-blue-500 hover:underline min-h-[44px]">
+          ← Back to grant pools
+        </Link>
       </div>
     );
   }
@@ -184,9 +300,7 @@ export default function PoolDetailPage() {
           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-500 font-semibold text-lg">
             {pool.name[0].toUpperCase()}
           </div>
-          <span className={`text-xs px-2 py-1 rounded-full font-mono ${pool.is_active ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-gray-100 text-gray-500'}`}>
-            {pool.is_active ? 'Active' : 'Closed'}
-          </span>
+          <PoolStatusBadge isActive={pool.is_active} />
         </div>
 
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50 mb-2">
@@ -286,11 +400,10 @@ export default function PoolDetailPage() {
                     <span className="font-mono text-sm text-blue-600">
                       {app.applicant.slice(0, 6)}...{app.applicant.slice(-6)}
                     </span>
-                    {app.is_approved && (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-100 font-mono">
-                        Approved
-                      </span>
-                    )}
+                    <ApplicationStatusBadge
+                      isApproved={app.is_approved}
+                      poolClosed={deadlinePassed || !pool.is_active}
+                    />
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-sm text-gray-900 dark:text-gray-100">
@@ -302,6 +415,38 @@ export default function PoolDetailPage() {
                   </div>
                 </div>
                 <ProposalContent app={app} />
+                <div className="flex flex-wrap items-center gap-3 mt-4">
+                  {!isConnected ? (
+                    <button
+                      onClick={connect}
+                      className="px-4 py-2 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+                    >
+                      Connect wallet to vote
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => handleVote(app)}
+                      disabled={votedIds.includes(app.id)}
+                      className="px-4 py-2 min-h-[44px] text-sm rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      {votedIds.includes(app.id) ? 'Voted' : 'Vote'}
+                    </button>
+                  )}
+                  {isCreator && !app.is_approved && (
+                    <button
+                      onClick={() => handleDistribute(app)}
+                      disabled={Number(app.amount_requested) > Number(pool.remaining_amount)}
+                      title={
+                        Number(app.amount_requested) > Number(pool.remaining_amount)
+                          ? 'Requested amount exceeds the remaining pool balance'
+                          : undefined
+                      }
+                      className="px-4 py-2 min-h-[44px] text-sm rounded-xl bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      Distribute funds
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -313,6 +458,18 @@ export default function PoolDetailPage() {
           <p className="text-sm text-gray-400">No applications yet.</p>
         </div>
       )}
+      <ConfirmTransactionModal
+        open={pendingTx !== null}
+        title={pendingTx?.title ?? ''}
+        description={pendingTx?.description ?? ''}
+        details={pendingTx?.details}
+        confirmLabel={pendingTx?.confirmLabel}
+        status={txStatus}
+        error={txError}
+        txHash={txHash}
+        onCancel={() => setPendingTx(null)}
+        onConfirm={confirmPendingTx}
+      />
     </div>
   );
 }

@@ -1,5 +1,9 @@
 import { Router, Request, Response } from 'express';
-import { getApplication } from '../services/stellar';
+import {
+  getApplication,
+  buildVoteTransaction,
+  buildDistributeTransaction,
+} from '../services/stellar';
 
 const router = Router();
 
@@ -34,43 +38,36 @@ router.post('/', async (req: Request, res: Response) => {
   }
 });
 
-// POST /applications/:id/vote — vote on application
+// POST /applications/:id/vote — build unsigned vote tx XDR for Freighter
 router.post('/:id/vote', async (req: Request, res: Response) => {
   try {
     const { voter } = req.body;
     const appId = Number(req.params.id);
-
     if (!voter) {
       return res.status(400).json({ error: 'Voter address required' });
     }
-
-    res.json({
-      message: 'Vote transaction ready',
-      data: { appId, voter },
-    });
+    const xdr = await buildVoteTransaction({ appId, voter });
+    res.json({ xdr });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'Failed to vote' });
+    res.status(500).json({ error: 'Failed to build vote transaction' });
   }
 });
 
-// POST /applications/:id/distribute — distribute funds
+// POST /applications/:id/distribute — build unsigned distribute tx XDR.
+// The contract enforces that only the pool creator can distribute.
 router.post('/:id/distribute', async (req: Request, res: Response) => {
   try {
     const { caller } = req.body;
     const appId = Number(req.params.id);
-
     if (!caller) {
       return res.status(400).json({ error: 'Caller address required' });
     }
-
-    res.json({
-      message: 'Distribution transaction ready',
-      data: { appId, caller },
-    });
+    const xdr = await buildDistributeTransaction({ appId, caller });
+    res.json({ xdr });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'Failed to distribute' });
+    res.status(500).json({ error: 'Failed to build distribute transaction' });
   }
 });
 

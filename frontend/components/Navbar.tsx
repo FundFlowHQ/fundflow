@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useWallet } from '@/lib/wallet';
 import { getXLMBalance } from '@/lib/stellar';
 import { StellarLink } from '@/components/StellarLink';
+import ThemeToggle from '@/components/ThemeToggle';
 
 export default function Navbar() {
   const { address, isConnected, isConnecting, connect, disconnect } = useWallet();
@@ -58,6 +59,7 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           {/* Wallet connection status indicator */}
           <div className="relative group flex items-center justify-center w-3 h-3">
             {isConnecting && (
