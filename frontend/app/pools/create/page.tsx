@@ -7,6 +7,41 @@ import { createPool } from '@/lib/api';
 import ConfirmTransactionModal, { TxModalStatus } from '@/components/ConfirmTransactionModal';
 
 const SOROBAN_RPC_URL = 'https://soroban-testnet.stellar.org';
+
+interface PoolTemplate {
+  label: string;
+  name: string;
+  description: string;
+  amount: string;
+  deadlineDays: number;
+}
+
+const POOL_TEMPLATES: PoolTemplate[] = [
+  {
+    label: 'Open Source Grant',
+    name: 'Open Source Builders Grant',
+    description:
+      'Funding for open-source developers building tools and libraries for the Stellar ecosystem. Apply with your project, what you will ship, and how the grant will be used.',
+    amount: '1000',
+    deadlineDays: 30,
+  },
+  {
+    label: 'Hackathon Prize',
+    name: 'Hackathon Prize Pool',
+    description:
+      'Prize pool for hackathon teams. Apply with your project name, demo link, and what you built during the event.',
+    amount: '500',
+    deadlineDays: 14,
+  },
+  {
+    label: 'Community Fund',
+    name: 'Community Fund',
+    description:
+      'A community fund for local builders and creators. Tell us what you want to build for the community and how much you need.',
+    amount: '250',
+    deadlineDays: 60,
+  },
+];
 const NETWORK_PASSPHRASE = StellarSdk.Networks.TESTNET;
 
 export default function CreatePoolPage() {
@@ -23,6 +58,18 @@ export default function CreatePoolPage() {
     amount: '',
     deadline: '',
   });
+
+  function applyTemplate(template: PoolTemplate) {
+    const deadline = new Date(Date.now() + template.deadlineDays * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    setForm({
+      name: template.name,
+      description: template.description,
+      amount: template.amount,
+      deadline,
+    });
+  }
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -141,6 +188,23 @@ export default function CreatePoolPage() {
           {error}
         </div>
       )}
+
+      <div className="mb-6">
+        <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Start from a template</p>
+        <div className="flex flex-wrap gap-2">
+          {POOL_TEMPLATES.map((template) => (
+            <button
+              key={template.label}
+              type="button"
+              onClick={() => applyTemplate(template)}
+              className="px-3 py-2.5 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+            >
+              {template.label}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-gray-400 mt-2">Templates prefill the form — edit anything before creating.</p>
+      </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
         <div>

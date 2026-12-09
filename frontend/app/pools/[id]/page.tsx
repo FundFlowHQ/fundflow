@@ -28,6 +28,10 @@ import ApplicationComments from '@/components/ApplicationComments';
 import { categoryForPool } from '@/lib/categories';
 import { downloadCsv, toCsv } from '@/lib/csv';
 import { GrantPool, Application } from '@/types';
+import WatchButton from '@/components/WatchButton';
+import DeadlineBadge from '@/components/DeadlineBadge';
+import CopyAddress from '@/components/CopyAddress';
+import { recordRecentlyViewed } from '@/lib/watchlist';
 import { getIPFSUrl, fetchFromIPFS } from '@/lib/ipfs';
 
 function ProposalContent({ app }: { app: Application }) {
@@ -200,6 +204,7 @@ export default function PoolDetailPage() {
   useEffect(() => {
     if (!Number.isFinite(poolId)) return;
 
+    recordRecentlyViewed(poolId);
     Promise.all([getPool(poolId), getApplications(poolId)]).then(
       ([poolData, appsData]) => {
         setPool(poolData);
@@ -304,7 +309,11 @@ export default function PoolDetailPage() {
           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-500 font-semibold text-lg">
             {pool.name[0].toUpperCase()}
           </div>
-          <PoolStatusBadge isActive={pool.is_active} />
+          <div className="flex items-center gap-2">
+            <DeadlineBadge deadline={pool.deadline} />
+            <PoolStatusBadge isActive={pool.is_active} />
+            <WatchButton poolId={pool.id} />
+          </div>
         </div>
 
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50 mb-2">
@@ -319,6 +328,7 @@ export default function PoolDetailPage() {
         <div className="flex items-center gap-4 mb-4 text-sm font-mono text-gray-500">
           <span>Creator:</span>
           <StellarLink address={pool.creator} />
+          <CopyAddress address={pool.creator} label="Copy creator address" />
           {CONTRACT_ID && (
             <>
               <span className="text-gray-300 dark:text-gray-700">·</span>
@@ -439,6 +449,7 @@ export default function PoolDetailPage() {
                     >
                       {app.applicant.slice(0, 6)}...{app.applicant.slice(-6)}
                     </Link>
+                    <CopyAddress address={app.applicant} label="Copy applicant address" />
                     <ApplicationStatusBadge
                       isApproved={app.is_approved}
                       poolClosed={deadlinePassed || !pool.is_active}

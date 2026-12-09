@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useWallet } from '@/lib/wallet';
 import { getPools, saveEmailPreference } from '@/lib/api';
+import CopyAddress from '@/components/CopyAddress';
 import TransactionHistory from '@/components/TransactionHistory';
 import { PoolStatusBadge } from '@/components/StatusBadge';
 import { CountdownTimer } from '@/components/CountdownTimer';
@@ -74,8 +75,9 @@ export default function DashboardPage() {
             My dashboard
           </h1>
           {address && (
-            <p className="text-sm font-mono text-gray-400 mt-1">
+            <p className="text-sm font-mono text-gray-400 mt-1 flex items-center gap-2">
               <StellarLink address={address} className="text-gray-400 hover:text-blue-500" />
+              <CopyAddress address={address} label="Copy my wallet address" />
             </p>
           )}
         </div>

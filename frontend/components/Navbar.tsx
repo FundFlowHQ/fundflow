@@ -6,6 +6,7 @@ import { useWallet } from '@/lib/wallet';
 import { getXLMBalance } from '@/lib/stellar';
 import { StellarLink } from '@/components/StellarLink';
 import ThemeToggle from '@/components/ThemeToggle';
+import GlobalSearch from '@/components/GlobalSearch';
 
 export default function Navbar() {
   const { address, isConnected, isConnecting, connect, disconnect } = useWallet();
@@ -55,10 +56,19 @@ export default function Navbar() {
             <Link href="/dashboard" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
               Dashboard
             </Link>
+            <Link href="/activity" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+              Activity
+            </Link>
+            <Link href="/how-it-works" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+              How it works
+            </Link>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
+          <div className="hidden lg:block">
+            <GlobalSearch />
+          </div>
           <ThemeToggle />
           {/* Wallet connection status indicator */}
           <div className="relative group flex items-center justify-center w-3 h-3">
@@ -168,6 +178,26 @@ export default function Navbar() {
             >
               Dashboard
             </Link>
+            {[
+              { href: '/activity', label: 'Activity' },
+              { href: '/about', label: 'About' },
+              { href: '/how-it-works', label: 'How it works' },
+              { href: '/faq', label: 'FAQ' },
+              { href: '/settings', label: 'Settings' },
+              { href: '/help', label: 'Help & support' },
+            ].map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+                className="text-sm font-medium text-gray-700 dark:text-gray-300 py-2.5 px-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 min-h-[44px] flex items-center"
+              >
+                {link.label}
+              </Link>
+            ))}
+            <div className="px-1 py-1">
+              <GlobalSearch onNavigate={() => setMenuOpen(false)} />
+            </div>
             <div className="border-t border-gray-100 dark:border-gray-800 my-1" />
             {isConnected ? (
               <>

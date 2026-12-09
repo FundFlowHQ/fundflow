@@ -7,6 +7,9 @@ import { SkeletonCard } from '@/components/Skeleton';
 import { PoolStatusBadge } from '@/components/StatusBadge';
 import { GrantPool } from '@/types';
 import { POOL_CATEGORIES, PoolCategory, categoryForPool } from '@/lib/categories';
+import WatchButton from '@/components/WatchButton';
+import DeadlineBadge from '@/components/DeadlineBadge';
+import { getWatchlist, getRecentlyViewed, WATCHLIST_EVENT } from '@/lib/watchlist';
 
 const NATIVE_XLM_TOKEN = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 
@@ -22,6 +25,19 @@ export default function PoolsPage() {
   const [minXlm, setMinXlm] = useState('');
   const [sortBy, setSortBy] = useState<SortBy>('newest');
   const [category, setCategory] = useState<'all' | PoolCategory>('all');
+  const [watchOnly, setWatchOnly] = useState(false);
+  const [watchlist, setWatchlist] = useState<number[]>([]);
+  const [recentIds, setRecentIds] = useState<number[]>([]);
+
+  useEffect(() => {
+    const sync = () => {
+      setWatchlist(getWatchlist());
+      setRecentIds(getRecentlyViewed());
+    };
+    sync();
+    window.addEventListener(WATCHLIST_EVENT, sync);
+    return () => window.removeEventListener(WATCHLIST_EVENT, sync);
+  }, []);
 
   useEffect(() => {
     getPools().then((data) => {
@@ -48,6 +64,7 @@ export default function PoolsPage() {
       if (status === 'active' && !pool.is_active) return false;
       if (status === 'closed' && pool.is_active) return false;
       if (category !== 'all' && categoryForPool(pool) !== category) return false;
+      if (watchOnly && !watchlist.includes(pool.id)) return false;
       if (Number(pool.remaining_amount) / 10_000_000 < min) return false;
       return true;
     });
@@ -56,9 +73,13 @@ export default function PoolsPage() {
       if (sortBy === 'deadline') return a.deadline - b.deadline;
       return b.id - a.id; // newest
     });
-  }, [pools, search, status, minXlm, sortBy, category]);
+  }, [pools, search, status, minXlm, sortBy, category, watchOnly, watchlist]);
 
-  const hasFilters = search !== '' || status !== 'all' || minXlm !== '' || category !== 'all';
+  const hasFilters = search !== '' || status !== 'all' || minXlm !== '' || category !== 'all' || watchOnly;
+  const recentPools = recentIds
+    .map((id) => pools.find((p) => p.id === id))
+    .filter((p): p is GrantPool => Boolean(p))
+    .slice(0, 4);
   const inputClasses =
     'px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-sm text-gray-900 dark:text-gray-100';
 
@@ -103,6 +124,24 @@ export default function PoolsPage() {
         </div>
       )}
 
+      {!loading && recentPools.length > 0 && (
+        <div className="mb-6">
+          <h2 className="text-xs font-mono text-gray-400 uppercase tracking-widest mb-2">Recently viewed</h2>
+          <div className="flex flex-wrap gap-2">
+            {recentPools.map((pool) => (
+              <Link
+                key={pool.id}
+                href={`/pools/${pool.id}`}
+                className="inline-flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-xl border border-gray-200 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+              >
+                {pool.name}
+                <DeadlineBadge deadline={pool.deadline} />
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <input
           type="search"
@@ -144,6 +183,14 @@ export default function PoolsPage() {
           aria-label="Minimum XLM remaining"
           className={`${inputClasses} sm:w-36`}
         />
+        <button
+          type="button"
+          aria-pressed={watchOnly}
+          onClick={() => setWatchOnly((v) => !v)}
+          className={`${inputClasses} ${watchOnly ? 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800' : ''}`}
+        >
+          ★ Watchlist{watchlist.length > 0 ? ` (${watchlist.length})` : ''}
+        </button>
         <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as SortBy)}
@@ -178,6 +225,7 @@ export default function PoolsPage() {
                 setStatus('all');
                 setMinXlm('');
                 setCategory('all');
+                setWatchOnly(false);
               }}
               className="mt-3 text-blue-500 hover:underline min-h-[44px]"
             >
@@ -194,7 +242,11 @@ export default function PoolsPage() {
                   <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-500 font-semibold">
                     {pool.name[0].toUpperCase()}
                   </div>
-                  <PoolStatusBadge isActive={pool.is_active} />
+                  <div className="flex items-center gap-2">
+                    <DeadlineBadge deadline={pool.deadline} />
+                    <PoolStatusBadge isActive={pool.is_active} />
+                    <WatchButton poolId={pool.id} />
+                  </div>
                 </div>
                 <h3 className="font-semibold text-gray-900 dark:text-gray-50 mb-1">{pool.name}</h3>
                 <span className="inline-block text-xs px-2 py-0.5 mb-2 rounded-full border font-mono bg-blue-50 text-blue-700 border-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900">
