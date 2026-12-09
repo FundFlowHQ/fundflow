@@ -28,7 +28,7 @@ export default function Navbar() {
   // Close mobile menu on route change or resize
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth >= 768) setMenuOpen(false);
+      if (window.innerWidth >= 1024) setMenuOpen(false);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -40,34 +40,34 @@ export default function Navbar() {
 
   return (
     <nav className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-8">
-          <Link href="/" className="font-semibold text-lg tracking-tight">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 xl:gap-6">
+        <div className="flex items-center gap-6 xl:gap-10 shrink-0">
+          <Link href="/" className="font-semibold text-lg tracking-tight whitespace-nowrap shrink-0">
             ◈ FundFlow
           </Link>
           {/* Desktop nav links */}
-          <div className="hidden md:flex gap-6 text-sm text-gray-500">
-            <Link href="/pools" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+          <div className="hidden lg:flex items-center gap-5 xl:gap-7 text-sm text-gray-500 whitespace-nowrap">
+            <Link href="/pools" className="whitespace-nowrap hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
               Pools
             </Link>
-            <Link href="/leaderboard" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+            <Link href="/leaderboard" className="whitespace-nowrap hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
               Leaderboard
             </Link>
-            <Link href="/dashboard" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+            <Link href="/dashboard" className="whitespace-nowrap hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
               Dashboard
             </Link>
-            <Link href="/activity" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+            <Link href="/activity" className="whitespace-nowrap hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
               Activity
             </Link>
-            <Link href="/how-it-works" className="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+            <Link href="/how-it-works" className="whitespace-nowrap hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
               How it works
             </Link>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 xl:gap-4 shrink-0">
           <div className="hidden lg:block">
-            <GlobalSearch />
+            <GlobalSearch widthClass="w-40 xl:w-56" />
           </div>
           <ThemeToggle />
           {/* Wallet connection status indicator */}
@@ -96,11 +96,11 @@ export default function Navbar() {
           </div>
 
           {/* Desktop wallet controls */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3 whitespace-nowrap">
             {isConnected ? (
               <>
                 {address && (
-                  <StellarLink address={address} className="text-sm font-mono text-gray-500">
+                  <StellarLink address={address} className="text-sm font-mono text-gray-500 whitespace-nowrap">
                     {short}
                   </StellarLink>
                 )}
@@ -109,13 +109,13 @@ export default function Navbar() {
                     ···
                   </span>
                 ) : (
-                  <span className="text-sm font-mono text-blue-600">
+                  <span className="text-sm font-mono text-blue-600 whitespace-nowrap">
                     {balance ? `${balance} XLM` : '0 XLM'}
                   </span>
                 )}
                 <button
                   onClick={disconnect}
-                  className="text-sm px-3 py-1.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                  className="text-sm px-3 py-1.5 min-h-[44px] whitespace-nowrap rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
                 >
                   Disconnect
                 </button>
@@ -124,7 +124,7 @@ export default function Navbar() {
               <button
                 onClick={connect}
                 disabled={isConnecting}
-                className="text-sm px-4 py-2 min-h-[44px] rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                className="text-sm px-4 py-2 min-h-[44px] whitespace-nowrap rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
               >
                 {isConnecting ? 'Connecting...' : 'Connect Freighter'}
               </button>
@@ -134,7 +134,7 @@ export default function Navbar() {
           {/* Hamburger menu button (mobile only) */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="md:hidden flex items-center justify-center w-11 h-11 min-h-[44px] rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            className="lg:hidden flex items-center justify-center w-11 h-11 min-h-[44px] rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
             aria-label="Toggle menu"
           >
             <svg
@@ -155,7 +155,7 @@ export default function Navbar() {
 
       {/* Mobile menu dropdown */}
       {menuOpen && (
-        <div className="md:hidden border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
+        <div className="lg:hidden border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
           <div className="px-4 py-4 flex flex-col gap-3">
             <Link
               href="/pools"
