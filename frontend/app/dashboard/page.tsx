@@ -9,6 +9,8 @@ import { CountdownTimer } from '@/components/CountdownTimer';
 import { SkeletonListRow } from '@/components/Skeleton';
 import { StellarLink } from '@/components/StellarLink';
 import { GrantPool } from '@/types';
+import { downloadCsv, toCsv } from '@/lib/csv';
+import { categoryForPool } from '@/lib/categories';
 
 export default function DashboardPage() {
   const { address, isConnected, connect } = useWallet();
@@ -110,9 +112,45 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <h2 className="text-sm font-mono text-gray-400 uppercase tracking-widest mb-4">
-        My grant pools
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 className="text-sm font-mono text-gray-400 uppercase tracking-widest">
+          My grant pools
+        </h2>
+        <div className="flex gap-2">
+          {address && (
+            <Link
+              href={`/contributors/${address}`}
+              className="px-3 py-2 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors inline-flex items-center"
+            >
+              My contributor profile
+            </Link>
+          )}
+          {pools.length > 0 && (
+            <button
+              onClick={() =>
+                downloadCsv(
+                  'fundflow-my-pools.csv',
+                  toCsv(
+                    ['pool_id', 'name', 'category', 'total_xlm', 'remaining_xlm', 'deadline', 'is_active'],
+                    pools.map((pool) => [
+                      pool.id,
+                      pool.name,
+                      categoryForPool(pool),
+                      Number(pool.total_amount) / 10_000_000,
+                      Number(pool.remaining_amount) / 10_000_000,
+                      new Date(pool.deadline * 1000).toISOString(),
+                      pool.is_active,
+                    ])
+                  )
+                )
+              }
+              className="px-3 py-2 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            >
+              Export pools to CSV
+            </button>
+          )}
+        </div>
+      </div>
 
       {loading ? (
         <div className="space-y-3">

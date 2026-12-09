@@ -126,6 +126,39 @@ export default function PoolAnalytics({ pool, applications }: PoolAnalyticsProps
         </div>
       )}
 
+      {chartData.length > 0 && (
+        <div className="mt-6">
+          <p className="text-xs font-mono text-gray-400 mb-3">Votes per application</p>
+          <div className="flex flex-col gap-2">
+            {chartData.map((entry) => (
+              <div key={entry.name} className="flex items-center gap-2 text-xs">
+                <span className="w-10 font-mono text-gray-500">{entry.name}</span>
+                <div className="flex-1 h-4 rounded bg-gray-100 dark:bg-gray-900 overflow-hidden">
+                  <div
+                    className="h-full bg-purple-500 rounded"
+                    style={{
+                      width: `${(entry.votes / Math.max(1, ...chartData.map((d) => d.votes))) * 100}%`,
+                    }}
+                  />
+                </div>
+                <span className="font-mono text-gray-500 w-8 text-right">{entry.votes}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4">
+            <p className="text-xs font-mono text-gray-400 mb-2">
+              Funding distributed: {stats.pctDistributed.toFixed(1)}%
+            </p>
+            <div className="h-3 rounded bg-gray-100 dark:bg-gray-900 overflow-hidden">
+              <div
+                className="h-full bg-green-500 rounded"
+                style={{ width: `${Math.min(100, Math.max(0, stats.pctDistributed))}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {chartData.length === 0 && (
         <p className="text-sm text-gray-400 text-center py-6">
           No applications yet.

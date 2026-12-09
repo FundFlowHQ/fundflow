@@ -6,6 +6,7 @@ import { CountdownTimer } from '@/components/CountdownTimer';
 import { SkeletonCard } from '@/components/Skeleton';
 import { PoolStatusBadge } from '@/components/StatusBadge';
 import { GrantPool } from '@/types';
+import { POOL_CATEGORIES, PoolCategory, categoryForPool } from '@/lib/categories';
 
 const NATIVE_XLM_TOKEN = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 
@@ -20,6 +21,7 @@ export default function PoolsPage() {
   const [status, setStatus] = useState<StatusFilter>('all');
   const [minXlm, setMinXlm] = useState('');
   const [sortBy, setSortBy] = useState<SortBy>('newest');
+  const [category, setCategory] = useState<'all' | PoolCategory>('all');
 
   useEffect(() => {
     getPools().then((data) => {
@@ -45,6 +47,7 @@ export default function PoolsPage() {
       if (q && !`${pool.name} ${pool.description}`.toLowerCase().includes(q)) return false;
       if (status === 'active' && !pool.is_active) return false;
       if (status === 'closed' && pool.is_active) return false;
+      if (category !== 'all' && categoryForPool(pool) !== category) return false;
       if (Number(pool.remaining_amount) / 10_000_000 < min) return false;
       return true;
     });
@@ -53,9 +56,9 @@ export default function PoolsPage() {
       if (sortBy === 'deadline') return a.deadline - b.deadline;
       return b.id - a.id; // newest
     });
-  }, [pools, search, status, minXlm, sortBy]);
+  }, [pools, search, status, minXlm, sortBy, category]);
 
-  const hasFilters = search !== '' || status !== 'all' || minXlm !== '';
+  const hasFilters = search !== '' || status !== 'all' || minXlm !== '' || category !== 'all';
   const inputClasses =
     'px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-sm text-gray-900 dark:text-gray-100';
 
@@ -119,6 +122,19 @@ export default function PoolsPage() {
           <option value="active">Active</option>
           <option value="closed">Closed</option>
         </select>
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value as 'all' | PoolCategory)}
+          aria-label="Filter by category"
+          className={inputClasses}
+        >
+          <option value="all">All categories</option>
+          {POOL_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
         <input
           type="number"
           min="0"
@@ -161,6 +177,7 @@ export default function PoolsPage() {
                 setSearch('');
                 setStatus('all');
                 setMinXlm('');
+                setCategory('all');
               }}
               className="mt-3 text-blue-500 hover:underline min-h-[44px]"
             >
@@ -180,6 +197,9 @@ export default function PoolsPage() {
                   <PoolStatusBadge isActive={pool.is_active} />
                 </div>
                 <h3 className="font-semibold text-gray-900 dark:text-gray-50 mb-1">{pool.name}</h3>
+                <span className="inline-block text-xs px-2 py-0.5 mb-2 rounded-full border font-mono bg-blue-50 text-blue-700 border-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900">
+                  {categoryForPool(pool)}
+                </span>
                 <p className="text-sm text-gray-500 line-clamp-2 mb-4">{pool.description}</p>
                 <div className="flex justify-between items-center text-xs font-mono text-gray-400 gap-4">
                   <span>

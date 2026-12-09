@@ -23,6 +23,10 @@ import { StellarLink } from '@/components/StellarLink';
 import { CONTRACT_ID } from '@/lib/stellar';
 import PoolAnalytics from '@/components/PoolAnalytics';
 import MilestoneEscrow from '@/components/MilestoneEscrow';
+import SharePool from '@/components/SharePool';
+import ApplicationComments from '@/components/ApplicationComments';
+import { categoryForPool } from '@/lib/categories';
+import { downloadCsv, toCsv } from '@/lib/csv';
 import { GrantPool, Application } from '@/types';
 import { getIPFSUrl, fetchFromIPFS } from '@/lib/ipfs';
 
@@ -306,7 +310,11 @@ export default function PoolDetailPage() {
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50 mb-2">
           {pool.name}
         </h1>
-        <p className="text-sm text-gray-500 mb-6">{pool.description}</p>
+        <p className="text-sm text-gray-500 mb-3">{pool.description}</p>
+        <span className="inline-block text-xs px-2 py-0.5 mb-4 rounded-full border font-mono bg-blue-50 text-blue-700 border-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900">
+          {categoryForPool(pool)}
+        </span>
+        <SharePool poolId={pool.id} poolName={pool.name} />
 
         <div className="flex items-center gap-4 mb-4 text-sm font-mono text-gray-500">
           <span>Creator:</span>
@@ -380,8 +388,36 @@ export default function PoolDetailPage() {
 
       <MilestoneEscrow poolId={poolId} poolName={pool.name} />
 
-      {isCreator && applications.length > 0 && (
+      {applications.length > 0 && (
         <PoolAnalytics pool={pool} applications={applications} />
+      )}
+
+      {isCreator && applications.length > 0 && (
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button
+            onClick={() =>
+              downloadCsv(
+                `fundflow-pool-${pool.id}-applications.csv`,
+                toCsv(
+                  ['application_id', 'pool_id', 'pool_name', 'applicant', 'amount_requested_xlm', 'votes', 'is_approved', 'proposal'],
+                  applications.map((app) => [
+                    app.id,
+                    pool.id,
+                    pool.name,
+                    app.applicant,
+                    Number(app.amount_requested) / 10_000_000,
+                    app.votes,
+                    app.is_approved,
+                    app.proposal,
+                  ])
+                )
+              )
+            }
+            className="px-4 py-2 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+          >
+            Export applications to CSV
+          </button>
+        </div>
       )}
 
       {applications.length > 0 && (
@@ -397,9 +433,12 @@ export default function PoolDetailPage() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm text-blue-600">
+                    <Link
+                      href={`/contributors/${app.applicant}`}
+                      className="font-mono text-sm text-blue-600 hover:underline"
+                    >
                       {app.applicant.slice(0, 6)}...{app.applicant.slice(-6)}
-                    </span>
+                    </Link>
                     <ApplicationStatusBadge
                       isApproved={app.is_approved}
                       poolClosed={deadlinePassed || !pool.is_active}
@@ -447,6 +486,7 @@ export default function PoolDetailPage() {
                     </button>
                   )}
                 </div>
+                <ApplicationComments appId={app.id} />
               </div>
             ))}
           </div>
