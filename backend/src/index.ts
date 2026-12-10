@@ -9,6 +9,7 @@ import escrowRouter from './routes/escrow';
 import notificationsRouter from './routes/notifications';
 import communityRouter from './routes/community';
 import fundingRouter from './routes/funding';
+import { initPersistence, storageMode } from './services/storage';
 
 dotenv.config();
 
@@ -30,8 +31,12 @@ app.use('/funding', fundingRouter);
 
 // Health check
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.json({ status: 'ok', timestamp: new Date().toISOString(), storage: storageMode() });
 });
+
+// Load persisted records (no-op without DATABASE_URL; never blocks boot
+// for long and falls back to in-memory on any database error).
+initPersistence().catch((e) => console.error('Persistence init failed:', e));
 
 app.listen(PORT, () => {
   console.log(`FundFlow API listening on port ${PORT}`);

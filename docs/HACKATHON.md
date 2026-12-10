@@ -63,4 +63,5 @@ recorded contributions (no matching fund held), recurring pledges
 (not identity verification), retro funding nominations (`/retro`,
 no automatic payout), and dependency splits (configuration only,
 must total 100%, no on-chain enforcement yet). Records are in
-backend memory and reset on restart. See README for details.
+Postgres when `DATABASE_URL` is set on the backend, otherwise backend
+memory (reset on restart). See README for setup steps.

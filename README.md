@@ -340,5 +340,20 @@ Inspired by Gitcoin, Giveth, Drips and Optimism retro funding:
   totalling 100%. Configuration only; on-chain enforcement needs
   contract work.
 
-All of the above records live in backend memory (no database yet)
-and reset when the backend restarts, like profiles/comments.
+All of the above records (plus contributor profiles, application
+comments and email preferences) are persisted to Postgres when
+`DATABASE_URL` is set on the backend; without it they live in backend
+memory and reset when the backend restarts.
+
+### Enable database persistence
+
+1. Create a free Postgres database (e.g. [Neon](https://neon.tech),
+   [Supabase](https://supabase.com), or Render Postgres).
+2. Copy its connection string.
+3. On Render, open the **fundflow** backend service → **Environment**
+   → add `DATABASE_URL` with that connection string (never commit it
+   or paste it in chat).
+4. Save and redeploy. The backend auto-creates its `fundflow_kv`
+   table and loads saved records on startup.
+5. Verify: `GET /health` returns `"storage":"postgres"` (it returns
+   `"storage":"memory"` until `DATABASE_URL` is set).

@@ -6,12 +6,24 @@
  * the app works unchanged. No new dependency: Resend's HTTP API is called
  * with the global fetch available in Node 18+.
  *
- * Email preferences are kept in memory (address -> email). They reset when
- * the backend restarts; a database table would be the next step for a
- * production deployment.
+ * Email preferences (address -> email) are persisted to Postgres when
+ * DATABASE_URL is set (services/storage); otherwise in-memory.
  */
 
+import { persistStore, registerStore } from './storage';
+
 const preferences = new Map<string, string>();
+
+registerStore('notifications', (snapshot) => {
+  const s = snapshot as any;
+  if (Array.isArray(s?.preferences)) {
+    for (const [address, email] of s.preferences) {
+      if (typeof address === 'string' && typeof email === 'string') {
+        preferences.set(address, email);
+      }
+    }
+  }
+});
 
 export function notificationsConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY && process.env.NOTIFICATION_FROM_EMAIL);
@@ -19,6 +31,7 @@ export function notificationsConfigured(): boolean {
 
 export function setEmailPreference(address: string, email: string): void {
   preferences.set(address, email);
+  persistStore('notifications', { preferences: Array.from(preferences.entries()) });
 }
 
 export function getEmailPreference(address: string): string | undefined {
