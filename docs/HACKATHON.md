@@ -86,3 +86,14 @@ not live FX; USD itself is live from Reflector), pool embed widget at
 `/embed/pools/<id>` with copy-embed-code, GitHub Actions CI
 (frontend lint/build, backend build, contract `cargo test`; no JS
 test runner yet), and contributor templates + `CONTRIBUTING.md`.
+
+## Shareability / usability additions
+
+Per-pool SEO/share previews with generated OG image (real pool data,
+generic fallback), sitemap + robots, apply-form draft autosave with
+safe markdown preview, self-declared GitHub username + avatar on
+contributor profiles and leaderboard (not verified ownership),
+Freighter-or-xBull wallet choice remembered across refreshes with all
+signing routed through the connected wallet (Albedo pending its
+`@albedo-link/intent` dependency), and pool-deadline calendar export
+(Google Calendar link + .ics).

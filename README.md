@@ -439,3 +439,27 @@ Built on Stellar and Soroban smart contracts.
   JS side. See `CONTRIBUTING.md` for contributor/Drips guidance. Note: the
   workflow file itself needs one manual maintainer step — see
   `docs/CI.md` (the automation app lacks GitHub `workflows` permission).
+
+## Shareability, drafts, GitHub profiles, wallets, calendar
+
+- **SEO + share previews** — site-wide Open Graph/Twitter metadata
+  (`NEXT_PUBLIC_SITE_URL`, defaults to the live demo URL), per-pool
+  titles/descriptions and a generated share image from real pool data
+  (generic fallback if the backend is asleep), plus `/sitemap.xml`
+  (static routes + live pools) and `/robots.txt`.
+- **Proposal drafts + markdown preview** — the apply form autosaves a
+  draft per pool + wallet in this browser, restores it on return,
+  clears it after a successful submission, and offers a safe markdown
+  preview (raw HTML is never injected).
+- **GitHub on profiles** — contributors can add a GitHub username;
+  profile and leaderboard show the GitHub avatar and link. It is
+  **self-declared, not verified ownership** (no OAuth).
+- **Multi-wallet** — Freighter (default) or xBull (via the extension's
+  injected `window.xBullSDK`; no extra dependency). The chosen wallet
+  is remembered across refreshes and every signing flow (create pool,
+  apply, vote, distribute, withdraw, contribute, escrow) routes
+  through it. Albedo is not wired up yet — it needs the
+  `@albedo-link/intent` dependency and a lockfile update.
+- **Deadline calendar export** — pool pages offer "Add deadline to
+  Google Calendar" and a downloadable `.ics`, built from the real
+  on-chain deadline.

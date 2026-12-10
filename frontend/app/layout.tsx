@@ -4,12 +4,36 @@ import './globals.css';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import Providers from '@/components/Providers';
+import { SITE_URL } from '@/lib/site';
 
 const inter = Inter({ subsets: ['latin'] });
 
+const SITE_DESCRIPTION =
+  'Create grant pools, apply for funding, vote, and distribute grants transparently on-chain via Soroban smart contracts on Stellar (testnet).';
+
 export const metadata: Metadata = {
-  title: 'FundFlow — Decentralized Grant Management on Stellar',
-  description: 'Create and manage grant pools, apply for funding, and distribute grants via Soroban smart contracts on Stellar.',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'FundFlow — Decentralized Grant Management on Stellar',
+    template: '%s — FundFlow',
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: 'FundFlow',
+  keywords: ['Stellar', 'Soroban', 'grants', 'grant pools', 'open source funding'],
+  alternates: { canonical: '/' },
+  openGraph: {
+    title: 'FundFlow — Decentralized Grant Management on Stellar',
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    siteName: 'FundFlow',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'FundFlow — Decentralized Grant Management on Stellar',
+    description: SITE_DESCRIPTION,
+  },
+  robots: { index: true, follow: true },
 };
 
 export default function RootLayout({

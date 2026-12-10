@@ -19,7 +19,7 @@ import { StellarLink } from '@/components/StellarLink';
 import { Application, GrantPool } from '@/types';
 
 /**
- * Contributor profile: saved name/GitHub/bio (backend in-memory store)
+ * Contributor profile: saved name/GitHub/bio (backend profile store)
  * plus past grants derived from on-chain pool/application data.
  */
 export default function ContributorPage() {
@@ -68,7 +68,19 @@ export default function ContributorPage() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    const saved = await saveProfile({ address, name, github, bio });
+    const normalizedGithub = github
+      .trim()
+      .replace(/^@/, '')
+      .replace(/^https?:\/\/github\.com\//, '')
+      .replace(/\/$/, '');
+    if (
+      normalizedGithub &&
+      !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(normalizedGithub)
+    ) {
+      setSaveStatus('That does not look like a valid GitHub username.');
+      return;
+    }
+    const saved = await saveProfile({ address, name, github: normalizedGithub, bio });
     if (saved) {
       setProfile(saved);
       setSaveStatus('Profile saved.');
@@ -92,9 +104,21 @@ export default function ContributorPage() {
 
       <div className="mt-8 p-4 sm:p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
         <div className="flex items-center gap-4 mb-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-500 font-semibold text-lg">
-            {(profile?.name || address).slice(0, 1).toUpperCase()}
-          </div>
+          {profile?.github ? (
+            // GitHub avatar for the self-declared username.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`https://github.com/${profile.github}.png?size=96`}
+              alt={`GitHub avatar for @${profile.github}`}
+              width={48}
+              height={48}
+              className="w-12 h-12 rounded-xl border border-gray-100 dark:border-gray-800"
+            />
+          ) : (
+            <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-500 font-semibold text-lg">
+              {(profile?.name || address).slice(0, 1).toUpperCase()}
+            </div>
+          )}
           <div>
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50">
               {profile?.name || 'Contributor'}
@@ -114,7 +138,10 @@ export default function ContributorPage() {
               className="text-blue-600 hover:underline"
             >
               @{profile.github}
-            </a>
+            </a>{' '}
+            <span className="text-xs text-gray-400">
+              (self-declared, not verified ownership)
+            </span>
           </p>
         )}
         {!profile && (
@@ -167,7 +194,7 @@ export default function ContributorPage() {
           <input
             value={github}
             onChange={(e) => setGithub(e.target.value)}
-            placeholder="GitHub username"
+            placeholder="GitHub username (self-declared)"
             aria-label="GitHub username"
             className={inputClasses}
           />
@@ -187,8 +214,8 @@ export default function ContributorPage() {
             Save profile
           </button>
           <p className="text-xs text-gray-400">
-            Profiles are stored on the backend without a database yet, so they reset when
-            the backend restarts.
+            The GitHub username is self-declared — it links to that GitHub
+            profile but does not prove you own it.
           </p>
           {saveStatus && <p className="text-sm text-gray-500">{saveStatus}</p>}
         </form>

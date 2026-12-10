@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useWallet } from '@/lib/wallet';
+import { useWallet, WALLET_LABELS } from '@/lib/wallet';
 import { saveEmailPreference } from '@/lib/api';
 import {
   getWatchlist,
@@ -24,7 +24,7 @@ const cardClasses = 'p-5 rounded-2xl border border-gray-100 dark:border-gray-800
 const headingClasses = 'text-sm font-mono text-gray-400 uppercase tracking-widest mb-3';
 
 export default function SettingsPage() {
-  const { address, isConnected, connect } = useWallet();
+  const { address, walletType, isConnected, connect } = useWallet();
   const [theme, setTheme] = useState<Theme | null>(null);
   const [email, setEmail] = useState('');
   const [emailStatus, setEmailStatus] = useState<string | null>(null);
@@ -98,7 +98,7 @@ export default function SettingsPage() {
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-gray-500">Wallet</dt>
-              <dd className="font-mono text-gray-900 dark:text-gray-50">Freighter</dd>
+              <dd className="font-mono text-gray-900 dark:text-gray-50">{isConnected ? WALLET_LABELS[walletType] : 'Freighter or xBull'}</dd>
             </div>
             <div className="flex justify-between items-center gap-4">
               <dt className="text-gray-500">Connected address</dt>
@@ -112,14 +112,14 @@ export default function SettingsPage() {
                   </>
                 ) : (
                   <button onClick={connect} className="text-sm px-3 py-2 min-h-[40px] rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors">
-                    Connect Freighter
+                    Connect wallet
                   </button>
                 )}
               </dd>
             </div>
           </dl>
           <p className="text-xs text-gray-400 mt-3">
-            Make sure Freighter is set to testnet. Test funds have no real-world value.
+            Make sure your wallet is set to testnet. Test funds have no real-world value.
           </p>
         </section>
 
