@@ -13,6 +13,7 @@ export default function SharePool({ poolId, poolName }: { poolId: number; poolNa
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [embedCopied, setEmbedCopied] = useState(false);
 
   useEffect(() => {
     setUrl(`${window.location.origin}/pools/${poolId}`);
@@ -38,6 +39,18 @@ export default function SharePool({ poolId, poolName }: { poolId: number; poolNa
     }
   }
 
+  async function handleCopyEmbed() {
+    const code = `<iframe src="${window.location.origin}/embed/pools/${poolId}" width="400" height="320" style="border:0" loading="lazy" title="FundFlow pool: ${poolName}"></iframe>`;
+    try {
+      await navigator.clipboard.writeText(code);
+      setEmbedCopied(true);
+      setTimeout(() => setEmbedCopied(false), 2000);
+    } catch {
+      setCopyFailed(true);
+      setTimeout(() => setCopyFailed(false), 3000);
+    }
+  }
+
   const qrSrc = url
     ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=8&data=${encodeURIComponent(url)}`
     : '';
@@ -56,6 +69,12 @@ export default function SharePool({ poolId, poolName }: { poolId: number; poolNa
         className="px-4 py-2 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
       >
         {showQr ? 'Hide QR code' : 'Show QR code'}
+      </button>
+      <button
+        onClick={handleCopyEmbed}
+        className="px-4 py-2 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+      >
+        {embedCopied ? 'Embed code copied' : 'Copy embed code'}
       </button>
       {url && <span className="text-xs font-mono text-gray-400 break-all">{url}</span>}
       {showQr && qrSrc && (

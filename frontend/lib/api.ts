@@ -323,3 +323,27 @@ export async function getSplits(poolId:number): Promise<SplitConfig|null> {
 export async function saveSplits(poolId:number, owner:string, entries:{address:string;label:string;percent:number}[]): Promise<SplitConfig|null> {
   try { const {data}=await api.post(`/funding/pools/${poolId}/splits`,{owner,entries}); return data; } catch { return null; }
 }
+
+// --- In-app notifications, moderation, passkey status ---
+export interface InAppNotification { id:number; address:string; type:string; title:string; body:string; link:string|null; read:boolean; createdAt:string }
+export async function getInAppNotifications(address:string): Promise<{items:InAppNotification[];unread:number}|null> {
+  try { const {data}=await api.get(`/notifications/feed/${address}`); return data; } catch { return null; }
+}
+export async function markNotificationsRead(address:string): Promise<void> {
+  try { await api.post(`/notifications/feed/${address}/read`); } catch { /* best-effort */ }
+}
+export interface ModerationFlag { id:number; kind:'pool'|'application'; targetId:number; reporter:string; reason:string; resolved:boolean; createdAt:string }
+export interface ModerationState { hiddenPools:number[]; hiddenApplications:number[]; flags:ModerationFlag[]; adminConfigured:boolean }
+export async function getModeration(): Promise<ModerationState|null> {
+  try { const {data}=await api.get('/moderation'); return data; } catch { return null; }
+}
+export async function flagItem(payload:{kind:'pool'|'application';targetId:number;reporter:string;reason:string}): Promise<boolean> {
+  try { await api.post('/moderation/flag',payload); return true; } catch { return false; }
+}
+export async function moderationAction(payload:{admin:string;kind:'pool'|'application';targetId:number;action:'hide'|'unhide'|'resolve'}): Promise<ModerationState|null> {
+  try { const {data}=await api.post('/moderation/action',payload); return data; } catch { return null; }
+}
+export interface PasskeyStatus { provider:string; active:boolean; relayerConfigured:boolean; wasmConfigured:boolean; blockers:string[] }
+export async function getPasskeyStatus(): Promise<PasskeyStatus|null> {
+  try { const {data}=await api.get('/passkey/status'); return data; } catch { return null; }
+}

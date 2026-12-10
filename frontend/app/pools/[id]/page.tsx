@@ -11,7 +11,10 @@ import {
   voteOnApplication,
   distributeFunds,
   notifyGrantEvent,
+  getModeration,
+  flagItem,
 } from '@/lib/api';
+import CurrencyValue from '@/components/CurrencyValue';
 import ConfirmTransactionModal, {
   TxModalStatus,
 } from '@/components/ConfirmTransactionModal';
@@ -106,6 +109,8 @@ export default function PoolDetailPage() {
   const { address, isConnected, connect } = useWallet();
   const [pool, setPool] = useState<GrantPool | null>(null);
   const [applications, setApplications] = useState<Application[]>([]);
+  const [hiddenApplications, setHiddenApplications] = useState<number[]>([]);
+  const [flagMessage, setFlagMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
@@ -155,6 +160,16 @@ export default function PoolDetailPage() {
     ]);
     setPool(poolData);
     setApplications(appsData);
+    const mod = await getModeration();
+    if (mod) setHiddenApplications(mod.hiddenApplications);
+  }
+
+  async function handleFlag(kind: 'pool' | 'application', targetId: number) {
+    if (!address) { setFlagMessage('Connect your wallet to flag this for review.'); return; }
+    const reason = window.prompt('Why are you flagging this for moderator review?');
+    if (!reason) return;
+    const ok = await flagItem({ kind, targetId, reporter: address, reason });
+    setFlagMessage(ok ? 'Thanks — flagged for moderator review.' : 'Could not submit flag. Try again later.');
   }
 
   /** Sign an unsigned XDR in Freighter, submit it, and wait for confirmation. */
@@ -335,6 +350,11 @@ export default function PoolDetailPage() {
           {categoryForPool(pool)}
         </span>
         <SharePool poolId={pool.id} poolName={pool.name} />
+        <button onClick={() => handleFlag('pool', pool.id)}
+          className="mt-2 text-xs text-gray-400 hover:text-red-500 underline">
+          Flag this pool for review
+        </button>
+        {flagMessage && <p className="text-xs text-gray-500 mt-1">{flagMessage}</p>}
         <div className="mt-4">
           {pool.is_active && !deadlinePassed ? (
             <Link
@@ -369,6 +389,7 @@ export default function PoolDetailPage() {
             <p className="text-xs font-mono text-gray-400 mb-1">Remaining amount</p>
             <p className="font-semibold text-gray-900 dark:text-gray-50">
               {(Number(pool.remaining_amount) / 10_000_000).toFixed(0)} XLM
+              <CurrencyValue xlm={Number(pool.remaining_amount) / 10_000_000} className="text-sm text-gray-500" />
             </p>
           </div>
           <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900">
@@ -462,7 +483,7 @@ export default function PoolDetailPage() {
             Applications ({applications.length})
           </h2>
           <div className="flex flex-col gap-4">
-            {applications.map((app) => (
+            {applications.filter((app) => !hiddenApplications.includes(app.id)).map((app) => (
               <div
                 key={app.id}
                 className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900"
@@ -491,6 +512,10 @@ export default function PoolDetailPage() {
                   </div>
                 </div>
                 <ProposalContent app={app} />
+                <button onClick={() => handleFlag('application', app.id)}
+                  className="mt-1 text-xs text-gray-400 hover:text-red-500 underline">
+                  Flag application for review
+                </button>
                 <div className="flex flex-wrap items-center gap-3 mt-4">
                   {!isConnected ? (
                     <button

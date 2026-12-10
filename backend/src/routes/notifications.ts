@@ -5,6 +5,7 @@ import {
   notifyAddress,
   setEmailPreference,
 } from '../services/notifications';
+import { addNotification, listNotifications, markAllRead } from '../services/inAppNotifications';
 
 const router = Router();
 
@@ -13,6 +14,16 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // GET /notifications/status — whether email sending is configured
 router.get('/status', (_req: Request, res: Response) => {
   res.json({ provider: 'Resend', configured: notificationsConfigured() });
+});
+
+// GET /notifications/feed/:address — in-app notification center feed
+router.get('/feed/:address', (req: Request, res: Response) => {
+  res.json(listNotifications(req.params.address));
+});
+
+// POST /notifications/feed/:address/read — mark all read
+router.post('/feed/:address/read', (req: Request, res: Response) => {
+  res.json({ marked: markAllRead(req.params.address) });
 });
 
 // POST /notifications/preferences — save an email for a wallet address
@@ -44,6 +55,8 @@ router.post('/event', async (req: Request, res: Response) => {
     let sent = false;
     if (type === 'application_submitted' && poolId) {
       const pool: any = await getPool(Number(poolId));
+      addNotification({ address: pool?.creator, type, title: 'New application on your pool',
+        body: `A new application was submitted to "${pool?.name ?? poolId}".`, link: `/pools/${poolId}` });
       sent = await notifyAddress(
         pool?.creator,
         'New application on your FundFlow pool',
@@ -51,6 +64,12 @@ router.post('/event', async (req: Request, res: Response) => {
       );
     } else if ((type === 'application_voted' || type === 'funds_distributed') && appId) {
       const app: any = await getApplication(Number(appId));
+      addNotification({ address: app?.applicant, type,
+        title: type === 'funds_distributed' ? 'Your grant was distributed' : 'Your application received a vote',
+        body: type === 'funds_distributed'
+          ? 'Funds for your approved grant application have been distributed to your Stellar wallet.'
+          : 'Your grant application received a new vote on FundFlow.',
+        link: app?.pool_id ? `/pools/${app.pool_id}` : null });
       sent = await notifyAddress(
         app?.applicant,
         type === 'funds_distributed'

@@ -409,3 +409,31 @@ MIT
 ## Acknowledgements
 
 Built on Stellar and Soroban smart contracts.
+
+
+## Platform features (notifications, moderation, embeds, CI)
+
+- **In-app notification center** — bell in the navbar; backend feed at
+  `GET /notifications/feed/:address` (mark read via `POST .../read`),
+  fed by application/vote/distribution events, comments, and
+  contributions. Address-keyed; no wallet-signature auth yet.
+- **Admin / moderation** — `/admin` reviews user flags and hides pools or
+  applications from listings. UI-level only (on-chain data is untouched).
+  Actions require the wallet matching backend `ADMIN_ADDRESS`; set
+  `NEXT_PUBLIC_ADMIN_ADDRESS` on the frontend to the same address.
+- **Multi-currency display** — pool values show approximate USD from the
+  live Reflector XLM/USD feed, plus approximate NGN when
+  `NEXT_PUBLIC_USD_NGN_RATE` (NGN per 1 USD) is set on the frontend.
+  The NGN rate is maintainer-configured, not a live FX feed; unset hides it.
+- **Pool embed widget** — `/embed/pools/<id>` is a minimal card for
+  iframes; pool pages have a "Copy embed code" button.
+- **Passkey onboarding (not active)** — homepage panel + backend
+  `GET /passkey/status` report real status. Passkey Kit needs
+  `@stellar/stellar-sdk` ^16.3 (frontend pins ^15.1.0), a server-side
+  `PASSKEY_RELAYER_API_KEY`, and `PASSKEY_WALLET_WASM_HASH` /
+  `NEXT_PUBLIC_PASSKEY_WALLET_WASM_HASH`. Until the SDK upgrade lands,
+  Freighter remains the working wallet path.
+- **CI** — GitHub Actions runs frontend lint + build, backend build,
+  and contract `cargo test` on pushes to `main` and pull requests.
+  No JS test runner is configured yet, so CI is checks-only on the
+  JS side. See `CONTRIBUTING.md` for contributor/Drips guidance.

@@ -7,6 +7,7 @@ import { getXLMBalance } from '@/lib/stellar';
 import { StellarLink } from '@/components/StellarLink';
 import ThemeToggle from '@/components/ThemeToggle';
 import GlobalSearch from '@/components/GlobalSearch';
+import NotificationBell from '@/components/NotificationBell';
 
 export default function Navbar() {
   const { address, isConnected, isConnecting, connect, disconnect, error: walletError } = useWallet();
@@ -69,6 +70,7 @@ export default function Navbar() {
           <div className="hidden lg:block">
             <GlobalSearch widthClass="w-40 xl:w-56" />
           </div>
+          <NotificationBell />
           <ThemeToggle />
           {/* Wallet connection status indicator */}
           <div className="relative group flex items-center justify-center w-3 h-3">

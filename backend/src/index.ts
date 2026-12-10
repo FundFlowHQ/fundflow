@@ -9,6 +9,8 @@ import escrowRouter from './routes/escrow';
 import notificationsRouter from './routes/notifications';
 import communityRouter from './routes/community';
 import fundingRouter from './routes/funding';
+import moderationRouter from './routes/moderation';
+import passkeyRouter from './routes/passkey';
 import { initPersistence, storageMode } from './services/storage';
 
 dotenv.config();
@@ -28,6 +30,8 @@ app.use('/escrow', escrowRouter);
 app.use('/notifications', notificationsRouter);
 app.use('/community', communityRouter);
 app.use('/funding', fundingRouter);
+app.use('/moderation', moderationRouter);
+app.use('/passkey', passkeyRouter);
 
 // Health check
 app.get('/health', (req, res) => {

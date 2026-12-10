@@ -6,6 +6,8 @@ import {
   listProfiles,
   saveProfile,
 } from '../services/community';
+import { getApplication } from '../services/stellar';
+import { addNotification } from '../services/inAppNotifications';
 
 const router = Router();
 
@@ -37,13 +39,22 @@ router.get('/comments/:appId', (req: Request, res: Response) => {
 });
 
 // POST /community/comments/:appId — add a comment { author, body }
-router.post('/comments/:appId', (req: Request, res: Response) => {
+router.post('/comments/:appId', async (req: Request, res: Response) => {
   const result = addComment({
     appId: Number(req.params.appId),
     author: req.body?.author,
     body: req.body?.body,
   });
   if ('error' in result) return res.status(400).json({ error: result.error });
+  try {
+    const app: any = await getApplication(Number(req.params.appId));
+    if (app?.applicant && app.applicant !== req.body?.author) {
+      addNotification({ address: app.applicant, type: 'comment',
+        title: 'New comment on your application',
+        body: result.comment.body.slice(0, 200),
+        link: app.pool_id ? `/pools/${app.pool_id}` : null });
+    }
+  } catch { /* notification is best-effort */ }
   res.status(201).json(result.comment);
 });
 

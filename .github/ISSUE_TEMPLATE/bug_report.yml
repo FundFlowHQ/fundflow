@@ -1,0 +1,29 @@
+name: Bug report
+description: Something in FundFlow is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what actually happened. Include the page URL.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open /pools
+        2. Click ...
+    validations:
+      required: true
+  - type: input
+    id: wallet
+    attributes:
+      label: Wallet / network
+      description: e.g. Freighter on testnet. Never paste a seed phrase or private key.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or transaction hash
