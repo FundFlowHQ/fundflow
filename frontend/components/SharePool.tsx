@@ -12,6 +12,7 @@ export default function SharePool({ poolId, poolName }: { poolId: number; poolNa
   const [url, setUrl] = useState('');
   const [copied, setCopied] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   useEffect(() => {
     setUrl(`${window.location.origin}/pools/${poolId}`);
@@ -32,7 +33,8 @@ export default function SharePool({ poolId, poolName }: { poolId: number; poolNa
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard unavailable; the URL is shown below for manual copy.
+      setCopyFailed(true);
+      setTimeout(() => setCopyFailed(false), 3000);
     }
   }
 
@@ -46,7 +48,7 @@ export default function SharePool({ poolId, poolName }: { poolId: number; poolNa
         onClick={handleShare}
         className="px-4 py-2 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
       >
-        {copied ? 'Link copied' : 'Share pool'}
+        {copied ? 'Link copied' : copyFailed ? 'Copy failed — copy the link below' : 'Share pool'}
       </button>
       <button
         onClick={() => setShowQr((v) => !v)}

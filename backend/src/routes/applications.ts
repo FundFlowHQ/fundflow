@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import {
   getApplication,
+  buildApplyTransaction,
   buildVoteTransaction,
   buildDistributeTransaction,
 } from '../services/stellar';
@@ -28,10 +29,17 @@ router.post('/', async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    res.json({
-      message: 'Application submission transaction ready',
-      data: { pool_id, applicant, proposal, amount_requested, ipfs_hash: ipfs_hash || null },
+    // The contract Application struct has no ipfs_hash field, so embed the
+    // CID as a marker in the on-chain proposal text; the frontend parses
+    // it back out for the IPFS link / load-full-proposal button.
+    const proposalText = ipfs_hash ? `${proposal}\n[IPFS:${ipfs_hash}]` : proposal;
+    const xdr = await buildApplyTransaction({
+      poolId: Number(pool_id),
+      applicant,
+      proposal: proposalText,
+      amountRequested: Number(amount_requested),
     });
+    res.json({ xdr });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Failed to submit application' });

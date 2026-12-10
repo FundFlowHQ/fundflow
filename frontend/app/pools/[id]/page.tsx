@@ -39,18 +39,26 @@ import { getIPFSUrl, fetchFromIPFS } from '@/lib/ipfs';
 function ProposalContent({ app }: { app: Application }) {
   const [content, setContent] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // The contract has no ipfs_hash field; the CID is embedded in the
+  // on-chain proposal text as an [IPFS:<cid>] marker by the backend.
+  const marker = app.proposal.match(/\[IPFS:([^\]]+)\]/);
+  const ipfsHash = app.ipfs_hash || marker?.[1] || null;
+  const proposalText = app.proposal.replace(/\n?\[IPFS:[^\]]+\]/, '');
 
   const loadProposal = useCallback(async () => {
-    if (!app.ipfs_hash) return;
+    if (!ipfsHash) return;
     setLoading(true);
-    const text = await fetchFromIPFS(app.ipfs_hash);
-    setContent(text);
+    setLoadError(null);
+    const text = await fetchFromIPFS(ipfsHash);
+    if (text) setContent(text);
+    else setLoadError('Could not load the full proposal from IPFS. Try again or open the IPFS link.');
     setLoading(false);
-  }, [app.ipfs_hash]);
+  }, [ipfsHash]);
 
-  if (!app.ipfs_hash) {
+  if (!ipfsHash) {
     return (
-      <p className="text-sm text-gray-500 line-clamp-2">{app.proposal}</p>
+      <p className="text-sm text-gray-500 line-clamp-2">{proposalText}</p>
     );
   }
 
@@ -61,16 +69,16 @@ function ProposalContent({ app }: { app: Application }) {
           {content}
         </div>
       ) : (
-        <p className="text-sm text-gray-500 line-clamp-2">{app.proposal}</p>
+        <p className="text-sm text-gray-500 line-clamp-2">{proposalText}</p>
       )}
       <div className="flex items-center gap-3 mt-2">
         <a
-          href={getIPFSUrl(app.ipfs_hash)}
+          href={getIPFSUrl(ipfsHash)}
           target="_blank"
           rel="noopener noreferrer"
           className="text-xs font-mono text-blue-500 hover:underline"
         >
-          IPFS: {app.ipfs_hash.slice(0, 16)}...
+          IPFS: {ipfsHash.slice(0, 16)}...
         </a>
         {!content && !loading && (
           <button
@@ -84,6 +92,7 @@ function ProposalContent({ app }: { app: Application }) {
           <span className="text-xs text-gray-400 animate-pulse">Loading...</span>
         )}
       </div>
+      {loadError && <p className="text-xs text-red-500 mt-1">{loadError}</p>}
     </div>
   );
 }
@@ -326,6 +335,20 @@ export default function PoolDetailPage() {
           {categoryForPool(pool)}
         </span>
         <SharePool poolId={pool.id} poolName={pool.name} />
+        <div className="mt-4">
+          {pool.is_active && !deadlinePassed ? (
+            <Link
+              href={`/apply?poolId=${pool.id}`}
+              className="px-5 py-3 min-h-[44px] bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors inline-flex items-center"
+            >
+              Apply for this grant
+            </Link>
+          ) : (
+            <p className="text-sm text-gray-400">
+              Applications are closed for this pool{deadlinePassed ? ' (deadline passed)' : ''}.
+            </p>
+          )}
+        </div>
 
         <div className="flex items-center gap-4 mb-4 text-sm font-mono text-gray-500">
           <span>Creator:</span>
