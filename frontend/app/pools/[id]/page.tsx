@@ -27,6 +27,7 @@ import { CONTRACT_ID } from '@/lib/stellar';
 import PoolAnalytics from '@/components/PoolAnalytics';
 import MilestoneEscrow from '@/components/MilestoneEscrow';
 import SharePool from '@/components/SharePool';
+import AddToCalendar from '@/components/AddToCalendar';
 import ApplicationComments from '@/components/ApplicationComments';
 import PoolFunding from '@/components/PoolFunding';
 import ImpactUpdates from '@/components/ImpactUpdates';
@@ -172,7 +173,7 @@ export default function PoolDetailPage() {
     setFlagMessage(ok ? 'Thanks — flagged for moderator review.' : 'Could not submit flag. Try again later.');
   }
 
-  /** Sign an unsigned XDR in Freighter, submit it, and wait for confirmation. */
+  /** Sign an unsigned XDR in the connected wallet, submit it, and wait for confirmation. */
   async function signAndSubmit(xdr: string): Promise<string> {
     if (!address) throw new Error('Connect your wallet first.');
     const signResult = await signTransaction(xdr, {
@@ -245,7 +246,7 @@ export default function PoolDetailPage() {
     openTxModal({
       title: 'Withdraw unclaimed funds',
       description:
-        'Withdraw the remaining pool balance back to your wallet. This signs a Soroban transaction in Freighter.',
+        'Withdraw the remaining pool balance back to your wallet. This signs a Soroban transaction in your wallet.',
       details: [
         { label: 'Pool', value: pool.name },
         {
@@ -268,7 +269,7 @@ export default function PoolDetailPage() {
     openTxModal({
       title: 'Vote for this application',
       description:
-        'Your vote is recorded on-chain and cannot be changed. This signs a Soroban transaction in Freighter.',
+        'Your vote is recorded on-chain and cannot be changed. This signs a Soroban transaction in your wallet.',
       details: [
         { label: 'Applicant', value: `${app.applicant.slice(0, 6)}...${app.applicant.slice(-6)}` },
         { label: 'Requested', value: `${(app.amount_requested / 10_000_000).toFixed(0)} XLM` },
@@ -350,6 +351,11 @@ export default function PoolDetailPage() {
           {categoryForPool(pool)}
         </span>
         <SharePool poolId={pool.id} poolName={pool.name} />
+        {!deadlinePassed && (
+          <div className="mt-2">
+            <AddToCalendar poolId={pool.id} poolName={pool.name} deadline={pool.deadline} />
+          </div>
+        )}
         <button onClick={() => handleFlag('pool', pool.id)}
           className="mt-2 text-xs text-gray-400 hover:text-red-500 underline">
           Flag this pool for review
@@ -423,7 +429,7 @@ export default function PoolDetailPage() {
                 onClick={connect}
                 className="w-full py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors"
               >
-                Connect Freighter to withdraw
+                Connect wallet to withdraw
               </button>
             ) : address === pool.creator ? (
               <button

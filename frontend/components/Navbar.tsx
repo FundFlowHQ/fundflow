@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useWallet } from '@/lib/wallet';
+import { useWallet, WALLET_LABELS, WalletType } from '@/lib/wallet';
 import { getXLMBalance } from '@/lib/stellar';
 import { StellarLink } from '@/components/StellarLink';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -10,8 +10,9 @@ import GlobalSearch from '@/components/GlobalSearch';
 import NotificationBell from '@/components/NotificationBell';
 
 export default function Navbar() {
-  const { address, isConnected, isConnecting, connect, disconnect, error: walletError } = useWallet();
+  const { address, walletType, isConnected, isConnecting, connect, disconnect, error: walletError } = useWallet();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [walletMenuOpen, setWalletMenuOpen] = useState(false);
 
   const { data: balance, isLoading: balanceLoading, refetch: refetchBalance } = useQuery({
     queryKey: ['xlm-balance', address],
@@ -102,9 +103,14 @@ export default function Navbar() {
             {isConnected ? (
               <>
                 {address && (
-                  <StellarLink address={address} className="text-sm font-mono text-gray-500 whitespace-nowrap">
-                    {short}
-                  </StellarLink>
+                  <span className="flex items-center gap-1.5">
+                    <StellarLink address={address} className="text-sm font-mono text-gray-500 whitespace-nowrap">
+                      {short}
+                    </StellarLink>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-400">
+                      {WALLET_LABELS[walletType]}
+                    </span>
+                  </span>
                 )}
                 {balanceLoading ? (
                   <span className="text-sm font-mono text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-1 rounded animate-pulse">
@@ -123,13 +129,37 @@ export default function Navbar() {
                 </button>
               </>
             ) : (
-              <button
-                onClick={connect}
-                disabled={isConnecting}
-                className="text-sm px-4 py-2 min-h-[44px] whitespace-nowrap rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
-              >
-                {isConnecting ? 'Connecting...' : 'Connect Freighter'}
-              </button>
+              <div className="relative">
+                <button
+                  onClick={() => setWalletMenuOpen((v) => !v)}
+                  disabled={isConnecting}
+                  aria-expanded={walletMenuOpen}
+                  aria-haspopup="menu"
+                  className="text-sm px-4 py-2 min-h-[44px] whitespace-nowrap rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                >
+                  {isConnecting ? 'Connecting...' : 'Connect wallet'}
+                </button>
+                {walletMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-48 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-lg z-50 p-1"
+                  >
+                    {(Object.keys(WALLET_LABELS) as WalletType[]).map((type) => (
+                      <button
+                        key={type}
+                        role="menuitem"
+                        onClick={() => {
+                          setWalletMenuOpen(false);
+                          void connect(type);
+                        }}
+                        className="w-full text-left text-sm px-3 py-2.5 min-h-[44px] rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                      >
+                        Connect {WALLET_LABELS[type]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
@@ -157,7 +187,7 @@ export default function Navbar() {
 
       {walletError && !isConnected && (
         <div role="alert" className="border-t border-red-100 dark:border-red-900 bg-red-50 dark:bg-red-950/30 px-4 py-2 text-center text-sm text-red-600 dark:text-red-400">
-          {walletError} Install Freighter, set it to testnet, then try Connect again.
+          {walletError} Make sure your wallet is installed and set to testnet, then try Connect again.
         </div>
       )}
 
@@ -227,13 +257,18 @@ export default function Navbar() {
                 </button>
               </>
             ) : (
-              <button
-                onClick={() => { connect(); setMenuOpen(false); }}
-                disabled={isConnecting}
-                className="w-full text-sm px-4 py-2.5 min-h-[44px] rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
-              >
-                {isConnecting ? 'Connecting...' : 'Connect Freighter'}
-              </button>
+              <div className="flex flex-col gap-2">
+                {(Object.keys(WALLET_LABELS) as WalletType[]).map((type) => (
+                  <button
+                    key={type}
+                    onClick={() => { void connect(type); setMenuOpen(false); }}
+                    disabled={isConnecting}
+                    className="w-full text-sm px-4 py-2.5 min-h-[44px] rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                  >
+                    {isConnecting ? 'Connecting...' : `Connect ${WALLET_LABELS[type]}`}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         </div>

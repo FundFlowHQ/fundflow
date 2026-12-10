@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { getAllApplications, getLeaderboard, getPools } from '@/lib/api';
+import { getAllApplications, getLeaderboard, getPools, getProfiles, ContributorProfile } from '@/lib/api';
 import GlobalAnalytics from '@/components/GlobalAnalytics';
 import { categoryForPool } from '@/lib/categories';
 import { Application, GrantPool, LeaderboardEntry } from '@/types';
@@ -17,10 +17,16 @@ export default function LeaderboardPage() {
   const [pools, setPools] = useState<GrantPool[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
+  const [profiles, setProfiles] = useState<Record<string, ContributorProfile>>({});
 
   useEffect(() => {
     (async () => {
-      const [leaderboard, poolData] = await Promise.all([getLeaderboard(), getPools()]);
+      const [leaderboard, poolData, profileData] = await Promise.all([
+        getLeaderboard(),
+        getPools(),
+        getProfiles(),
+      ]);
+      setProfiles(Object.fromEntries(profileData.map((pr) => [pr.address, pr])));
       const apps = await getAllApplications(poolData);
       setEntries(leaderboard);
       setPools(poolData);
@@ -81,12 +87,36 @@ export default function LeaderboardPage() {
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="text-sm font-semibold text-gray-500">#{idx + 1}</span>
-                  <Link
-                    href={`/contributors/${entry.address}`}
-                    className="font-mono text-sm text-blue-600 hover:underline truncate"
-                  >
-                    {entry.address.slice(0, 6)}...{entry.address.slice(-6)}
-                  </Link>
+                  {profiles[entry.address]?.github && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`https://github.com/${profiles[entry.address].github}.png?size=48`}
+                      alt=""
+                      width={24}
+                      height={24}
+                      className="w-6 h-6 rounded-md shrink-0"
+                    />
+                  )}
+                  <span className="flex flex-col min-w-0">
+                    <Link
+                      href={`/contributors/${entry.address}`}
+                      className="font-mono text-sm text-blue-600 hover:underline truncate"
+                    >
+                      {profiles[entry.address]?.name ||
+                        `${entry.address.slice(0, 6)}...${entry.address.slice(-6)}`}
+                    </Link>
+                    {profiles[entry.address]?.github && (
+                      <a
+                        href={`https://github.com/${profiles[entry.address].github}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-xs text-gray-400 hover:underline truncate"
+                        title="Self-declared GitHub username, not verified ownership"
+                      >
+                        @{profiles[entry.address].github}
+                      </a>
+                    )}
+                  </span>
                 </div>
                 <div className="flex items-center gap-4 font-mono text-sm">
                   <span className="text-gray-900 dark:text-gray-100">

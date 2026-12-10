@@ -227,13 +227,23 @@ export interface ApplicationComment {
 }
 
 /** Saved contributor profile for a wallet, or null if none saved yet.
- *  Profiles are stored in backend memory (no database yet). */
+ *  Persisted in Postgres when the backend has DATABASE_URL set.
+ *  The GitHub username is self-declared, not verified ownership. */
 export async function getProfile(address: string): Promise<ContributorProfile | null> {
   try {
     const { data } = await api.get(`/community/profiles/${address}`);
     return data;
   } catch {
     return null;
+  }
+}
+
+export async function getProfiles(): Promise<ContributorProfile[]> {
+  try {
+    const { data } = await api.get('/community/profiles');
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
   }
 }
 
