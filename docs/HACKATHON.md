@@ -28,22 +28,30 @@ to their Stellar wallet. Best-fit tracks: **Open / Builder Tools** and
 
 That is two bonus-listed ecosystem tools: **Reflector + Trustless Work**.
 
-## Honest status / setup still needed
+## Honest status
 
-- Trustless Work escrow is **env-gated**: it activates only when
-  `TRUSTLESS_WORK_API_KEY` and `TRUSTLESS_WORK_USDC_ISSUER` are set on
-  the backend (request a free testnet key in the Trustless Work
-  BackOffice dApp, Settings -> API Keys; testnet API base URL
-  `https://dev.api.trustlesswork.com`). Until then `GET /escrow/status`
-  reports `configured: false`, escrow routes return 503, and the UI
-  panel says escrow is not enabled — pools/voting/Reflector are
-  unaffected.
-- After configuring the key and redeploying, verify live:
-  `GET /escrow/status` -> `configured: true`, then run one testnet
-  escrow end to end (create on a pool page -> fund -> applicant marks
-  milestone complete -> creator approves -> release). Parties need
-  testnet USDC trustlines and XLM for fees. This live verification has
-  not been done yet because it needs the maintainer's API key.
+Verified live on 2026-12-10:
+
+- **Trustless Work escrow is configured** on the hosted backend
+  (`GET /escrow/status` -> `configured: true`, testnet API
+  `https://dev.api.trustlesswork.com`). It remains env-gated in code:
+  without `TRUSTLESS_WORK_API_KEY` and `TRUSTLESS_WORK_USDC_ISSUER`
+  the escrow routes return 503 and the UI panel says escrow is not
+  enabled. One end-to-end testnet escrow (create -> fund -> applicant
+  marks milestone complete -> creator approves -> release) has **not**
+  been run yet; parties need testnet USDC trustlines and XLM for fees.
+- **Postgres persistence is configured** (`GET /health` ->
+  `"storage":"postgres"`), so contributor profiles, comments, email
+  preferences, contributions, pledges, impact updates, retro
+  nominations and dependency splits survive backend restarts. Without
+  `DATABASE_URL` they fall back to backend memory.
+- **Email notifications are configured** (`GET /notifications/status`
+  -> `configured: true` via Resend). The sender is Resend's onboarding
+  address (`onboarding@resend.dev`), which only delivers to the
+  maintainer's signup email; sending to other users needs a verified
+  custom domain, which the maintainer does not own yet.
+- **Reflector pricing is live** (`GET /prices/xlm` returns a real
+  XLM/USD price from Reflector's testnet feed).
 - Seedless onboarding (Cavos / Passkey Kit) is **not** integrated;
   Freighter is still required. No Fystack/Gaian integration is claimed.
 
@@ -62,6 +70,5 @@ recorded contributions (no matching fund held), recurring pledges
 (reminders only), impact updates, donor badges, reputation score
 (not identity verification), retro funding nominations (`/retro`,
 no automatic payout), and dependency splits (configuration only,
-must total 100%, no on-chain enforcement yet). Records are in
-Postgres when `DATABASE_URL` is set on the backend, otherwise backend
-memory (reset on restart). See README for setup steps.
+must total 100%, no on-chain enforcement yet). Records persist in Postgres on the hosted backend
+(`DATABASE_URL` is set; verified 2026-12-10). See README for setup steps.
