@@ -52,8 +52,10 @@ Verified live on 2026-12-10:
   custom domain, which the maintainer does not own yet.
 - **Reflector pricing is live** (`GET /prices/xlm` returns a real
   XLM/USD price from Reflector's testnet feed).
-- Seedless onboarding (Cavos / Passkey Kit) is **not** integrated;
-  Freighter is still required. No Fystack/Gaian integration is claimed.
+- Seedless onboarding (Passkey Kit) is **not active**: an env-gated
+  status panel/endpoint ships in this PR, but passkey-kit needs
+  `@stellar/stellar-sdk` ^16.3 (frontend pins ^15.1.0) plus a
+  server-side relayer key and wallet WASM hash. Freighter is still required. No Fystack/Gaian integration is claimed.
 
 ## Demo notes for judges
 
@@ -72,3 +74,15 @@ recorded contributions (no matching fund held), recurring pledges
 no automatic payout), and dependency splits (configuration only,
 must total 100%, no on-chain enforcement yet). Records persist in Postgres on the hosted backend
 (`DATABASE_URL` is set; verified 2026-12-10). See README for setup steps.
+
+
+## Platform additions
+
+In-app notification center (bell + `/notifications/feed/*`), admin
+moderation at `/admin` (UI-level hide/flag review gated by
+`ADMIN_ADDRESS`; on-chain data untouched), approximate NGN display
+when `NEXT_PUBLIC_USD_NGN_RATE` is set (maintainer-configured rate,
+not live FX; USD itself is live from Reflector), pool embed widget at
+`/embed/pools/<id>` with copy-embed-code, GitHub Actions CI
+(frontend lint/build, backend build, contract `cargo test`; no JS
+test runner yet), and contributor templates + `CONTRIBUTING.md`.

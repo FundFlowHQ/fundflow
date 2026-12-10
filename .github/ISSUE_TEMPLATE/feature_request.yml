@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an improvement for FundFlow
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard or impossible today, and for whom (pool creator, applicant, voter, donor)?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Keep it scoped enough for one PR. Note if it needs contract, backend, or frontend changes.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

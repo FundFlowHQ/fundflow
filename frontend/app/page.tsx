@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import PasskeyOnboarding from '@/components/PasskeyOnboarding';
 
 export default function Home() {
   return (
@@ -61,6 +62,8 @@ export default function Home() {
           </div>
         ))}
       </section>
+
+      <PasskeyOnboarding />
 
       <section className="mt-16 p-8 rounded-2xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900">
         <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-4">

@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { getPool, buildContributeTransaction } from '../services/stellar';
 import * as f from '../services/funding';
+import { addNotification } from '../services/inAppNotifications';
 const router = Router();
 // All funding-feature data is in backend memory (no database yet) and
 // resets on restart. See services/funding.ts for honest scope notes.
@@ -21,7 +22,13 @@ router.post('/pools/:id/contribute', async (req:Request,res:Response)=>{
   }catch(e){ console.error('contribute error:',e); res.status(500).json({error:'Failed to build contribution transaction'}); }
 });
 router.get('/contributions',(req,res)=>res.json(f.listContributions(req.query.poolId?Number(req.query.poolId):undefined)));
-router.post('/contributions',(req,res)=>{const r=f.recordContribution(req.body??{}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.contribution);});
+router.post('/contributions',async(req,res)=>{const r=f.recordContribution(req.body??{}); if('error' in r) return res.status(400).json({error:r.error});
+  try{ const pool:any=await getPool(Number(req.body?.poolId));
+    if(pool?.creator && pool.creator!==req.body?.donor) addNotification({address:pool.creator,type:'contribution',
+      title:'New contribution to your pool',body:`${req.body?.amountXlm} XLM was contributed to "${pool.name ?? req.body?.poolId}".`,
+      link:`/pools/${req.body?.poolId}`});
+  }catch{ /* best-effort */ }
+  res.status(201).json(r.contribution);});
 router.get('/pools/:id/quadratic-estimate',(req,res)=>res.json(f.quadraticEstimate(Number(req.params.id))));
 router.get('/pledges',(req,res)=>res.json(f.listPledges(req.query.poolId?Number(req.query.poolId):undefined)));
 router.post('/pledges',(req,res)=>{const r=f.addPledge(req.body??{}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.pledge);});

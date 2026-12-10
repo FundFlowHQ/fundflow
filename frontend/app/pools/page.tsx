@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { getPools, getXlmPrice } from '@/lib/api';
+import { getPools, getXlmPrice, getModeration } from '@/lib/api';
+import CurrencyValue from '@/components/CurrencyValue';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { SkeletonCard } from '@/components/Skeleton';
 import { PoolStatusBadge } from '@/components/StatusBadge';
@@ -28,6 +29,7 @@ export default function PoolsPage() {
   const [watchOnly, setWatchOnly] = useState(false);
   const [watchlist, setWatchlist] = useState<number[]>([]);
   const [recentIds, setRecentIds] = useState<number[]>([]);
+  const [hiddenPools, setHiddenPools] = useState<number[]>([]);
 
   useEffect(() => {
     const sync = () => {
@@ -46,6 +48,7 @@ export default function PoolsPage() {
     });
     // Reflector XLM/USD via backend; null simply hides USD estimates.
     getXlmPrice().then((price) => setXlmUsd(price?.priceUsd ?? null));
+    getModeration().then((m) => { if (m) setHiddenPools(m.hiddenPools); });
   }, []);
 
   const stats = useMemo(() => {
@@ -60,6 +63,7 @@ export default function PoolsPage() {
     const q = search.trim().toLowerCase();
     const min = Number(minXlm) || 0;
     const filtered = pools.filter((pool) => {
+      if (hiddenPools.includes(pool.id)) return false;
       if (q && !`${pool.name} ${pool.description}`.toLowerCase().includes(q)) return false;
       if (status === 'active' && !pool.is_active) return false;
       if (status === 'closed' && pool.is_active) return false;
@@ -73,7 +77,7 @@ export default function PoolsPage() {
       if (sortBy === 'deadline') return a.deadline - b.deadline;
       return b.id - a.id; // newest
     });
-  }, [pools, search, status, minXlm, sortBy, category, watchOnly, watchlist]);
+  }, [pools, search, status, minXlm, sortBy, category, watchOnly, watchlist, hiddenPools]);
 
   const hasFilters = search !== '' || status !== 'all' || minXlm !== '' || category !== 'all' || watchOnly;
   const recentPools = recentIds
@@ -256,9 +260,9 @@ export default function PoolsPage() {
                 <div className="flex justify-between items-center text-xs font-mono text-gray-400 gap-4">
                   <span>
                     {(pool.remaining_amount / 10_000_000).toFixed(0)} XLM left
-                    {xlmUsd !== null &&
-                      pool.token === NATIVE_XLM_TOKEN &&
-                      ` ≈ $${((pool.remaining_amount / 10_000_000) * xlmUsd).toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
+                    {pool.token === NATIVE_XLM_TOKEN && (
+                      <CurrencyValue xlm={pool.remaining_amount / 10_000_000} />
+                    )}
                   </span>
                   <CountdownTimer deadline={pool.deadline} />
                 </div>
