@@ -313,3 +313,32 @@ MIT
 ## Acknowledgements
 
 Built on Stellar and Soroban smart contracts.
+## Competitor-inspired funding features
+
+Inspired by Gitcoin, Giveth, Drips and Optimism retro funding:
+
+- **Contribute to a pool** — anyone can support a pool with a real XLM
+  payment signed in Freighter. Honest limitation: the Soroban contract
+  has no top-up entrypoint yet, so contributions go directly to the
+  pool creator and do not raise the on-chain pool balance.
+- **Quadratic funding estimate** — pool pages show distinct backers and
+  an estimated matching amount, `(Σ√contribution)² − Σcontribution`,
+  from recorded contributions. It is an estimate only; no matching
+  fund is held or guaranteed.
+- **Recurring support pledges** — weekly/monthly pledge intents.
+  Reminders only; FundFlow does not charge automatically.
+- **Impact updates** — applicants post progress/impact updates on
+  their application.
+- **Donor badges** — Supporter / Repeat backer / 100+ / 1000+ XLM
+  backer, from recorded contributions.
+- **Reputation score** — 0–100 from GitHub profile, applications,
+  funded grants, pools created and contributions. Not identity
+  verification.
+- **Retroactive funding** (`/retro`) — nominate completed work;
+  no automatic payout.
+- **Dependency splits** — pool creators configure percentage splits
+  totalling 100%. Configuration only; on-chain enforcement needs
+  contract work.
+
+All of the above records live in backend memory (no database yet)
+and reset when the backend restarts, like profiles/comments.

@@ -8,6 +8,7 @@ import pricesRouter from './routes/prices';
 import escrowRouter from './routes/escrow';
 import notificationsRouter from './routes/notifications';
 import communityRouter from './routes/community';
+import fundingRouter from './routes/funding';
 
 dotenv.config();
 
@@ -25,6 +26,7 @@ app.use('/prices', pricesRouter);
 app.use('/escrow', escrowRouter);
 app.use('/notifications', notificationsRouter);
 app.use('/community', communityRouter);
+app.use('/funding', fundingRouter);
 
 // Health check
 app.get('/health', (req, res) => {
