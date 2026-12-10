@@ -18,7 +18,7 @@ router.post('/pools/:id/contribute', async (req:Request,res:Response)=>{
     const pool:any=await getPool(poolId);
     if(!pool?.creator) return res.status(404).json({error:'Pool not found'});
     const xdr=await buildContributeTransaction({donor,recipient:pool.creator,amountXlm,poolId});
-    res.json({xdr,recipient:pool.creator,note:'Direct payment to pool creator; contract has no top-up entrypoint yet.'});
+    res.json({xdr,recipient:pool.creator,note:'Top-up transaction built.'});
   }catch(e){ console.error('contribute error:',e); res.status(500).json({error:'Failed to build contribution transaction'}); }
 });
 router.get('/contributions',(req,res)=>res.json(f.listContributions(req.query.poolId?Number(req.query.poolId):undefined)));

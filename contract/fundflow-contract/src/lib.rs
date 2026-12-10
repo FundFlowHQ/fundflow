@@ -88,6 +88,32 @@ impl FundFlowContract {
     }
 
     // Apply for a grant
+    pub fn top_up(
+        env: Env,
+        contributor: Address,
+        pool_id: u64,
+        amount: i128,
+    ) {
+        contributor.require_auth();
+
+        let mut pool: GrantPool = env
+            .storage()
+            .instance()
+            .get(&DataKey::Pool(pool_id))
+            .expect("Pool not found");
+
+        assert!(pool.is_active, "Pool is not active");
+        assert!(env.ledger().timestamp() < pool.deadline, "Deadline reached");
+
+        let token_client = token::Client::new(&env, &pool.token);
+        token_client.transfer(&contributor, &env.current_contract_address(), &amount);
+
+        pool.total_amount += amount;
+        pool.remaining_amount += amount;
+
+        env.storage().instance().set(&DataKey::Pool(pool_id), &pool);
+    }
+
     pub fn apply(
         env: Env,
         pool_id: u64,

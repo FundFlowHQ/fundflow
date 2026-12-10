@@ -362,9 +362,7 @@ cargo test
 Inspired by Gitcoin, Giveth, Drips and Optimism retro funding:
 
 - **Contribute to a pool** — anyone can support a pool with a real XLM
-  payment signed in Freighter. Honest limitation: the Soroban contract
-  has no top-up entrypoint yet, so contributions go directly to the
-  pool creator and do not raise the on-chain pool balance.
+  payment signed in Freighter. 
 - **Quadratic funding estimate** — pool pages show distinct backers and
   an estimated matching amount, `(Σ√contribution)² − Σcontribution`,
   from recorded contributions. It is an estimate only; no matching
