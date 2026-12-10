@@ -38,7 +38,7 @@ export async function createPool(payload: {
   amount: number;
   deadline: number;
   creator: string;
-}): Promise<{ id: number } | null> {
+}): Promise<{ xdr: string } | null> {
   try {
     const { data } = await api.post('/pools', payload);
     return data;
@@ -65,10 +65,10 @@ export async function submitApplication(payload: {
   proposal: string;
   amount_requested: number;
   ipfs_hash?: string;
-}): Promise<{ id: number } | null> {
+}): Promise<{ xdr: string } | null> {
   try {
     const { data } = await api.post('/applications', payload);
-    return data;
+    return data?.xdr ? data : null;
   } catch {
     return null;
   }

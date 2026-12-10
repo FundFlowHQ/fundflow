@@ -269,6 +269,22 @@ async function buildContractTransaction(params: {
   return prepared.toXDR();
 }
 
+/** Unsigned XDR for contract apply(pool_id, applicant, proposal, amount_requested). */
+export async function buildApplyTransaction(params: {
+  poolId: number; applicant: string; proposal: string; amountRequested: number;
+}) {
+  return buildContractTransaction({
+    caller: params.applicant,
+    method: 'apply',
+    args: [
+      StellarSdk.nativeToScVal(params.poolId, { type: 'u64' }),
+      StellarSdk.nativeToScVal(params.applicant, { type: 'address' }),
+      StellarSdk.nativeToScVal(params.proposal, { type: 'string' }),
+      StellarSdk.nativeToScVal(params.amountRequested, { type: 'i128' }),
+    ],
+  });
+}
+
 /** Unsigned XDR for contract vote(voter, app_id). */
 export async function buildVoteTransaction(params: { appId: number; voter: string }) {
   return buildContractTransaction({

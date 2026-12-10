@@ -9,7 +9,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import GlobalSearch from '@/components/GlobalSearch';
 
 export default function Navbar() {
-  const { address, isConnected, isConnecting, connect, disconnect } = useWallet();
+  const { address, isConnected, isConnecting, connect, disconnect, error: walletError } = useWallet();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const { data: balance, isLoading: balanceLoading, refetch: refetchBalance } = useQuery({
@@ -152,6 +152,12 @@ export default function Navbar() {
           </button>
         </div>
       </div>
+
+      {walletError && !isConnected && (
+        <div role="alert" className="border-t border-red-100 dark:border-red-900 bg-red-50 dark:bg-red-950/30 px-4 py-2 text-center text-sm text-red-600 dark:text-red-400">
+          {walletError} Install Freighter, set it to testnet, then try Connect again.
+        </div>
+      )}
 
       {/* Mobile menu dropdown */}
       {menuOpen && (
