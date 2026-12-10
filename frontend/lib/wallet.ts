@@ -63,7 +63,9 @@ interface WalletStore {
    */
   persistedAddress: string | null;
   persistedWalletType: WalletType | null;
-  connect: (walletType?: WalletType) => Promise<void>;
+  // Accepts a wallet name, or a click event from onClick={connect}
+  // (treated as the default wallet, Freighter).
+  connect: (walletType?: WalletType | object) => Promise<void>;
   disconnect: () => void;
 }
 
@@ -112,7 +114,7 @@ export const useWallet = create<WalletStore>()(
       persistedAddress: null,
       persistedWalletType: null,
 
-      connect: async (requested?: WalletType) => {
+      connect: async (requested?: WalletType | object) => {
         // Some callers pass the click event (onClick={connect}); only a
         // known wallet name counts, anything else means the default.
         const walletType: WalletType =

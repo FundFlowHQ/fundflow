@@ -90,7 +90,7 @@ export default function LeaderboardPage() {
                   {profiles[entry.address]?.github && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={`https://github.com/${profiles[entry.address].github}.png?size=48`}
+                      src={`https://github.com/${profiles[entry.address]?.github}.png?size=48`}
                       alt=""
                       width={24}
                       height={24}
@@ -107,13 +107,13 @@ export default function LeaderboardPage() {
                     </Link>
                     {profiles[entry.address]?.github && (
                       <a
-                        href={`https://github.com/${profiles[entry.address].github}`}
+                        href={`https://github.com/${profiles[entry.address]?.github}`}
                         target="_blank"
                         rel="noreferrer"
                         className="text-xs text-gray-400 hover:underline truncate"
                         title="Self-declared GitHub username, not verified ownership"
                       >
-                        @{profiles[entry.address].github}
+                        @{profiles[entry.address]?.github}
                       </a>
                     )}
                   </span>
