@@ -93,18 +93,29 @@ fundflow/
 │       ├── index.ts            # Express server entry point
 │       ├── routes/
 │       │   ├── pools.ts        # Pool endpoints
-│       │   └── applications.ts # Application endpoints
+│       │   ├── applications.ts # Application endpoints
+│       │   ├── leaderboard.ts  # Leaderboard endpoint
+│       │   ├── prices.ts       # Reflector XLM/USD price
+│       │   ├── escrow.ts       # Trustless Work milestone escrow
+│       │   ├── notifications.ts # Email notification preferences/events
+│       │   ├── community.ts    # Contributor profiles + comments
+│       │   └── funding.ts      # Contributions, pledges, retro, splits
 │       └── services/
 │           ├── stellar.ts      # Stellar SDK integration
 │           ├── reflector.ts    # Reflector price oracle
-│           └── trustlessWork.ts # Trustless Work milestone escrow
+│           ├── trustlessWork.ts # Trustless Work milestone escrow
+│           └── storage.ts      # Postgres persistence (env-gated)
 └── frontend/                   # Next.js frontend
     └── app/
         ├── page.tsx            # Homepage
-        ├── pools/              # Pool explorer + creation
+        ├── pools/              # Pool explorer, creation + pool detail (/pools/[id])
         ├── apply/              # Grant application form
         ├── leaderboard/        # Top funded contributors
-        └── dashboard/          # Creator dashboard
+        ├── contributors/       # Contributor profiles
+        ├── retro/              # Retroactive funding nominations
+        ├── activity/           # Recent activity
+        ├── dashboard/          # Creator dashboard
+        └── about/, how-it-works/, faq/, help/, terms/, privacy/, settings/
 ```
 
 ## Tech stack
@@ -117,9 +128,9 @@ fundflow/
 | Frontend | Next.js 16 + React + TypeScript |
 | Styling | TailwindCSS |
 | Wallet | Freighter (Stellar wallet extension) |
-| Stellar SDK | `@stellar/stellar-sdk` v16+ |
+| Stellar SDK | `@stellar/stellar-sdk` ^15.1.0 (frontend `package.json`) |
 
-> **Important:** Use `@stellar/stellar-sdk` **v16 or later**. Stellar's network protocol upgrades periodically, and older SDK versions (v13 and below) can fail to parse current RPC responses, causing cryptic `Bad union switch` errors during transaction building.
+> **Note:** The frontend currently pins `@stellar/stellar-sdk` `^15.1.0`. Stellar's network protocol upgrades periodically, and much older SDK versions (v13 and below) can fail to parse current RPC responses, causing cryptic `Bad union switch` errors during transaction building.
 
 ## Getting started
 
@@ -167,6 +178,19 @@ TRUSTLESS_WORK_API_URL=https://dev.api.trustlesswork.com
 TRUSTLESS_WORK_USDC_ISSUER=<testnet USDC issuer G... address>
 # TRUSTLESS_WORK_PLATFORM_ADDRESS=<G... that receives the platform fee; defaults to escrow signer>
 # TRUSTLESS_WORK_PLATFORM_FEE=1
+
+# Optional — Postgres persistence for profiles, comments, email
+# preferences, contributions, pledges, impact updates, retro
+# nominations and dependency splits. Without it they live in backend
+# memory and reset on restart. Never commit the real connection string.
+DATABASE_URL=<postgres connection string>
+
+# Optional — email notifications via Resend. Without both variables
+# notifications are a no-op. With onboarding@resend.dev as sender,
+# Resend only delivers to the account owner's signup email; sending
+# to other users requires a verified custom domain.
+RESEND_API_KEY=<your Resend API key>
+NOTIFICATION_FROM_EMAIL=onboarding@resend.dev
 ```
 
 `CONTRACT_ID` should match the ID of the deployed contract from step 2. `ADMIN_ADDRESS` is used for read-only contract calls (e.g. fetching pool data) and should be a funded testnet account.
@@ -229,7 +253,28 @@ Open http://localhost:3000 in your browser.
 | POST | `/escrow/approve` | Build unsigned milestone-approval XDR (creator) |
 | POST | `/escrow/release` | Build unsigned release-funds XDR |
 | POST | `/escrow/send` | Submit a Freighter-signed escrow XDR |
-| GET | `/health` | API health check |
+| GET | `/leaderboard` | Top funded contributors / active pools |
+| GET | `/notifications/status` | Whether Resend email notifications are configured |
+| POST | `/notifications/preferences` | Save email notification preferences |
+| POST | `/notifications/event` | Send a notification event email (if configured) |
+| GET | `/community/profiles` | List contributor profiles |
+| GET | `/community/profiles/:address` | Fetch a contributor profile |
+| POST | `/community/profiles` | Save a contributor profile |
+| GET | `/community/comments/:appId` | List comments on an application |
+| POST | `/community/comments/:appId` | Add a comment to an application |
+| POST | `/funding/pools/:id/contribute` | Build unsigned XLM contribution XDR (paid to pool creator) |
+| GET | `/funding/contributions` | List recorded contributions |
+| POST | `/funding/contributions` | Record a contribution |
+| GET | `/funding/pools/:id/quadratic-estimate` | Quadratic matching estimate for a pool |
+| GET | `/funding/pledges` | List recurring support pledges |
+| POST | `/funding/pledges` | Create a recurring support pledge (reminder only) |
+| GET | `/funding/impact/:appId` | List impact updates for an application |
+| POST | `/funding/impact/:appId` | Post an impact update |
+| GET | `/funding/retro` | List retroactive funding nominations |
+| POST | `/funding/retro` | Nominate completed work for retro funding |
+| GET | `/funding/pools/:id/splits` | Fetch dependency splits for a pool |
+| POST | `/funding/pools/:id/splits` | Save dependency splits (must total 100%) |
+| GET | `/health` | API health check (includes `storage: "postgres" \| "memory"`) |
 
 ## Deployed contract (testnet)
 
@@ -297,22 +342,21 @@ cargo test
   request after a quiet period can take 30–60 seconds.
 - Wallet onboarding currently requires the Freighter extension; seedless
   onboarding (e.g. Cavos / Passkey Kit) is planned, not yet integrated.
-- Trustless Work milestone escrow needs a Trustless Work API key and
-  testnet USDC issuer configured on the backend (see above); without
-  them the escrow panel reports itself disabled. Escrow parties need a
-  USDC trustline and testnet XLM for fees. The escrow flow still needs
-  a live end-to-end testnet verification (deploy -> fund -> complete ->
-  approve -> release) once a key is configured.
+- Trustless Work milestone escrow is configured on the hosted backend
+  (verified 2026-12-10, `GET /escrow/status` -> `configured: true`);
+  self-hosted backends still need their own API key and testnet USDC
+  issuer (see above), without which the escrow panel reports itself
+  disabled. Escrow parties need a USDC trustline and testnet XLM for
+  fees. The escrow flow still needs a live end-to-end testnet
+  verification (deploy -> fund -> complete -> approve -> release).
+- Email notifications are configured on the hosted backend via Resend
+  (verified 2026-12-10), but the onboarding sender only delivers to
+  the maintainer's signup email until a custom domain is verified.
+- Postgres persistence is configured on the hosted backend (verified
+  2026-12-10, `GET /health` -> `"storage":"postgres"`).
 - USD pool estimates come from Reflector's testnet feed and are
   approximate; they are display-only and never used to move funds.
 
-## License
-
-MIT
-
-## Acknowledgements
-
-Built on Stellar and Soroban smart contracts.
 ## Competitor-inspired funding features
 
 Inspired by Gitcoin, Giveth, Drips and Optimism retro funding:
@@ -357,3 +401,11 @@ memory and reset when the backend restarts.
    table and loads saved records on startup.
 5. Verify: `GET /health` returns `"storage":"postgres"` (it returns
    `"storage":"memory"` until `DATABASE_URL` is set).
+
+## License
+
+MIT
+
+## Acknowledgements
+
+Built on Stellar and Soroban smart contracts.
