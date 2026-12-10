@@ -1,10 +1,8 @@
 /**
  * Contributor profiles and application comments.
  *
- * There is no database in this project yet, so these live in backend
- * memory (same approach as email preferences in services/notifications).
- * They reset when the backend restarts. Moving them to a real database
- * is the follow-up before relying on them in production.
+ * Persisted to Postgres when DATABASE_URL is set (services/storage);
+ * otherwise in-memory and reset when the backend restarts.
  *
  * Note: there is also no wallet-signature auth yet, so the API trusts
  * the address the client sends. The UI only offers editing/posting for
@@ -27,9 +25,35 @@ export interface ApplicationComment {
   createdAt: string;
 }
 
+import { persistStore, registerStore } from './storage';
+
 const profiles = new Map<string, ContributorProfile>();
 const commentsByApp = new Map<number, ApplicationComment[]>();
 let nextCommentId = 1;
+
+registerStore('community', (snapshot) => {
+  const s = snapshot as any;
+  if (Array.isArray(s?.profiles)) {
+    for (const p of s.profiles) if (p?.address) profiles.set(p.address, p);
+  }
+  if (Array.isArray(s?.comments)) {
+    for (const c of s.comments) {
+      const list = commentsByApp.get(c.appId) ?? [];
+      list.push(c);
+      commentsByApp.set(c.appId, list);
+      if (c.id >= nextCommentId) nextCommentId = c.id + 1;
+    }
+  }
+  if (Number.isInteger(s?.nextCommentId)) nextCommentId = Math.max(nextCommentId, s.nextCommentId);
+});
+
+function persistCommunity(): void {
+  persistStore('community', {
+    profiles: Array.from(profiles.values()),
+    comments: Array.from(commentsByApp.values()).flat(),
+    nextCommentId,
+  });
+}
 
 const ADDRESS_RE = /^G[A-Z2-7]{55}$/;
 const GITHUB_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
@@ -72,6 +96,7 @@ export function saveProfile(input: {
     updatedAt: new Date().toISOString(),
   };
   profiles.set(profile.address, profile);
+  persistCommunity();
   return { profile };
 }
 
@@ -104,5 +129,6 @@ export function addComment(input: {
   const existing = commentsByApp.get(input.appId) ?? [];
   existing.push(comment);
   commentsByApp.set(input.appId, existing);
+  persistCommunity();
   return { comment };
 }
