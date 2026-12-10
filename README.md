@@ -436,4 +436,6 @@ Built on Stellar and Soroban smart contracts.
 - **CI** — GitHub Actions runs frontend lint + build, backend build,
   and contract `cargo test` on pushes to `main` and pull requests.
   No JS test runner is configured yet, so CI is checks-only on the
-  JS side. See `CONTRIBUTING.md` for contributor/Drips guidance.
+  JS side. See `CONTRIBUTING.md` for contributor/Drips guidance. Note: the
+  workflow file itself needs one manual maintainer step — see
+  `docs/CI.md` (the automation app lacks GitHub `workflows` permission).
