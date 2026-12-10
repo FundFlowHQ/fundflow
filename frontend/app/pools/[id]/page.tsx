@@ -25,6 +25,8 @@ import PoolAnalytics from '@/components/PoolAnalytics';
 import MilestoneEscrow from '@/components/MilestoneEscrow';
 import SharePool from '@/components/SharePool';
 import ApplicationComments from '@/components/ApplicationComments';
+import PoolFunding from '@/components/PoolFunding';
+import ImpactUpdates from '@/components/ImpactUpdates';
 import { categoryForPool } from '@/lib/categories';
 import { downloadCsv, toCsv } from '@/lib/csv';
 import { GrantPool, Application } from '@/types';
@@ -397,6 +399,7 @@ export default function PoolDetailPage() {
       </div>
 
       <MilestoneEscrow poolId={poolId} poolName={pool.name} />
+      <PoolFunding poolId={poolId} creator={pool.creator} />
 
       {applications.length > 0 && (
         <PoolAnalytics pool={pool} applications={applications} />
@@ -497,6 +500,7 @@ export default function PoolDetailPage() {
                     </button>
                   )}
                 </div>
+                <ImpactUpdates appId={app.id} applicant={app.applicant} />
                 <ApplicationComments appId={app.id} />
               </div>
             ))}

@@ -9,7 +9,10 @@ import {
   getProfile,
   saveProfile,
   ContributorProfile,
+  getContributions,
+  Contribution,
 } from '@/lib/api';
+import { reputationScore, donorBadges } from '@/lib/funding';
 import { useWallet } from '@/lib/wallet';
 import { ApplicationStatusBadge } from '@/components/StatusBadge';
 import { StellarLink } from '@/components/StellarLink';
@@ -31,11 +34,13 @@ export default function ContributorPage() {
   const [github, setGithub] = useState('');
   const [bio, setBio] = useState('');
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [contributions, setContributions] = useState<Contribution[]>([]);
 
   useEffect(() => {
     if (!address) return;
     (async () => {
-      const [profileData, poolData] = await Promise.all([getProfile(address), getPools()]);
+      const [profileData, poolData, allContributions] = await Promise.all([getProfile(address), getPools(), getContributions()]);
+      setContributions(allContributions);
       const apps = await getAllApplications(poolData);
       setProfile(profileData);
       setPools(poolData);
@@ -57,6 +62,9 @@ export default function ContributorPage() {
     funded.reduce((sum, a) => sum + Number(a.amount_requested), 0) / 10_000_000;
   const createdPools = pools.filter((p) => p.creator === address);
   const isSelf = connectedAddress === address;
+  const myContributions = contributions.filter((c) => c.donor === address);
+  const reputation = reputationScore({ hasGithub: !!profile?.github, applications: applications.length, funded: funded.length, poolsCreated: createdPools.length, contributions: myContributions.length });
+  const badges = donorBadges(contributions, address);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -116,6 +124,15 @@ export default function ContributorPage() {
           </p>
         )}
 
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="text-xs px-2 py-0.5 rounded-full border font-mono bg-purple-50 text-purple-700 border-purple-100 dark:bg-purple-900/20 dark:text-purple-400 dark:border-purple-900">
+            Reputation {reputation.score}/100 · {reputation.label}
+          </span>
+          {badges.map((b) => (
+            <span key={b} className="text-xs px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-900">{b}</span>
+          ))}
+        </div>
+        <p className="text-xs text-gray-400 mb-4">Reputation is a simple score from GitHub profile, applications, funded grants, pools created and recorded contributions. It is not identity verification.</p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           {[
             { label: 'XLM received', value: totalReceivedXlm.toLocaleString('en-US', { maximumFractionDigits: 0 }) },

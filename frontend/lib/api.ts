@@ -282,3 +282,44 @@ export async function getAllApplications(
   const perPool = await Promise.all(pools.map((pool) => getApplications(pool.id)));
   return perPool.flat();
 }
+
+// --- Competitor-inspired funding features (in-memory backend store) ---
+export interface Contribution { id:number; poolId:number; donor:string; amountXlm:number; txHash:string|null; createdAt:string }
+export interface Pledge { id:number; poolId:number; supporter:string; amountXlm:number; cadence:string; note:string; createdAt:string }
+export interface ImpactUpdate { id:number; appId:number; author:string; title:string; body:string; createdAt:string }
+export interface RetroNomination { id:number; nominator:string; title:string; description:string; link:string; beneficiary:string; createdAt:string }
+export interface SplitConfig { poolId:number; owner:string; entries:{address:string;label:string;percent:number}[]; updatedAt:string }
+
+export async function buildContribution(poolId:number, donor:string, amountXlm:number): Promise<{xdr:string;recipient:string;note:string}|null> {
+  try { const {data}=await api.post(`/funding/pools/${poolId}/contribute`,{donor,amountXlm}); return data?.xdr?data:null; } catch { return null; }
+}
+export async function recordContribution(payload:{poolId:number;donor:string;amountXlm:number;txHash?:string}): Promise<Contribution|null> {
+  try { const {data}=await api.post('/funding/contributions',payload); return data; } catch { return null; }
+}
+export async function getContributions(poolId?:number): Promise<Contribution[]> {
+  try { const {data}=await api.get('/funding/contributions',{params:poolId?{poolId}:undefined}); return Array.isArray(data)?data:[]; } catch { return []; }
+}
+export async function getPledges(poolId:number): Promise<Pledge[]> {
+  try { const {data}=await api.get('/funding/pledges',{params:{poolId}}); return Array.isArray(data)?data:[]; } catch { return []; }
+}
+export async function addPledge(payload:{poolId:number;supporter:string;amountXlm:number;cadence:string;note?:string}): Promise<Pledge|null> {
+  try { const {data}=await api.post('/funding/pledges',payload); return data; } catch { return null; }
+}
+export async function getImpactUpdates(appId:number): Promise<ImpactUpdate[]> {
+  try { const {data}=await api.get(`/funding/impact/${appId}`); return Array.isArray(data)?data:[]; } catch { return []; }
+}
+export async function postImpactUpdate(appId:number, author:string, title:string, body:string): Promise<ImpactUpdate|null> {
+  try { const {data}=await api.post(`/funding/impact/${appId}`,{author,title,body}); return data; } catch { return null; }
+}
+export async function getRetroNominations(): Promise<RetroNomination[]> {
+  try { const {data}=await api.get('/funding/retro'); return Array.isArray(data)?data:[]; } catch { return []; }
+}
+export async function addRetroNomination(payload:{nominator:string;title:string;description:string;link?:string;beneficiary:string}): Promise<RetroNomination|null> {
+  try { const {data}=await api.post('/funding/retro',payload); return data; } catch { return null; }
+}
+export async function getSplits(poolId:number): Promise<SplitConfig|null> {
+  try { const {data}=await api.get(`/funding/pools/${poolId}/splits`); return data; } catch { return null; }
+}
+export async function saveSplits(poolId:number, owner:string, entries:{address:string;label:string;percent:number}[]): Promise<SplitConfig|null> {
+  try { const {data}=await api.post(`/funding/pools/${poolId}/splits`,{owner,entries}); return data; } catch { return null; }
+}

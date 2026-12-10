@@ -292,3 +292,28 @@ export async function buildDistributeTransaction(params: { appId: number; caller
     ],
   });
 }
+
+/**
+ * Unsigned XDR for a direct XLM contribution payment to a recipient
+ * (the pool creator). The Soroban contract has no contribute/top-up
+ * entrypoint yet, so this is a classic Stellar payment, clearly
+ * labelled in the UI; it does not increase the contract pool balance.
+ */
+export async function buildContributeTransaction(params: {
+  donor: string; recipient: string; amountXlm: number; poolId: number;
+}) {
+  const account = await server.getAccount(params.donor);
+  const tx = new StellarSdk.TransactionBuilder(account, {
+    fee: StellarSdk.BASE_FEE,
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(StellarSdk.Operation.payment({
+      destination: params.recipient,
+      asset: StellarSdk.Asset.native(),
+      amount: params.amountXlm.toFixed(7),
+    }))
+    .addMemo(StellarSdk.Memo.text(`FundFlow pool #${params.poolId}`.slice(0, 28)))
+    .setTimeout(60)
+    .build();
+  return tx.toXDR();
+}

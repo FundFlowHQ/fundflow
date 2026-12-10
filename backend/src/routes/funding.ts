@@ -1,0 +1,34 @@
+import { Router, Request, Response } from 'express';
+import { getPool, buildContributeTransaction } from '../services/stellar';
+import * as f from '../services/funding';
+const router = Router();
+// All funding-feature data is in backend memory (no database yet) and
+// resets on restart. See services/funding.ts for honest scope notes.
+
+// POST /funding/pools/:id/contribute { donor, amountXlm }
+// The Soroban contract has no contribute/top-up entrypoint, so this
+// builds a real classic Stellar payment from donor to the pool
+// CREATOR (labelled as such in the UI). It does not increase the
+// contract pool balance; contract support is future work.
+router.post('/pools/:id/contribute', async (req:Request,res:Response)=>{
+  try{
+    const poolId=Number(req.params.id); const {donor,amountXlm}=req.body??{};
+    if(!donor||typeof amountXlm!=='number'||!(amountXlm>0)) return res.status(400).json({error:'donor and positive amountXlm required'});
+    const pool:any=await getPool(poolId);
+    if(!pool?.creator) return res.status(404).json({error:'Pool not found'});
+    const xdr=await buildContributeTransaction({donor,recipient:pool.creator,amountXlm,poolId});
+    res.json({xdr,recipient:pool.creator,note:'Direct payment to pool creator; contract has no top-up entrypoint yet.'});
+  }catch(e){ console.error('contribute error:',e); res.status(500).json({error:'Failed to build contribution transaction'}); }
+});
+router.get('/contributions',(req,res)=>res.json(f.listContributions(req.query.poolId?Number(req.query.poolId):undefined)));
+router.post('/contributions',(req,res)=>{const r=f.recordContribution(req.body??{}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.contribution);});
+router.get('/pools/:id/quadratic-estimate',(req,res)=>res.json(f.quadraticEstimate(Number(req.params.id))));
+router.get('/pledges',(req,res)=>res.json(f.listPledges(req.query.poolId?Number(req.query.poolId):undefined)));
+router.post('/pledges',(req,res)=>{const r=f.addPledge(req.body??{}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.pledge);});
+router.get('/impact/:appId',(req,res)=>res.json(f.listImpactUpdates(Number(req.params.appId))));
+router.post('/impact/:appId',(req,res)=>{const r=f.addImpactUpdate({appId:Number(req.params.appId),author:req.body?.author,title:req.body?.title,body:req.body?.body}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.update);});
+router.get('/retro',(_req,res)=>res.json(f.listRetro()));
+router.post('/retro',(req,res)=>{const r=f.addRetro(req.body??{}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.nomination);});
+router.get('/pools/:id/splits',(req,res)=>{const s=f.getSplits(Number(req.params.id)); if(!s) return res.status(404).json({error:'No splits configured'}); res.json(s);});
+router.post('/pools/:id/splits',(req,res)=>{const r=f.saveSplits({poolId:Number(req.params.id),owner:req.body?.owner,entries:req.body?.entries}); if('error' in r) return res.status(400).json({error:r.error}); res.json(r.splits);});
+export default router;

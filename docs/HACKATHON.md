@@ -53,3 +53,14 @@ That is two bonus-listed ecosystem tools: **Reflector + Trustless Work**.
 - An active demo pool, "Stellar Open Source Builders Fund", is seeded.
 - The backend runs on a free tier that sleeps when idle; the first
   request after a quiet period can take up to ~60 seconds.
+
+## Competitor-inspired features (added after initial submission prep)
+
+Contribute-to-pool (direct XLM payment to pool creator — contract has
+no top-up entrypoint yet), quadratic matching **estimate** from
+recorded contributions (no matching fund held), recurring pledges
+(reminders only), impact updates, donor badges, reputation score
+(not identity verification), retro funding nominations (`/retro`,
+no automatic payout), and dependency splits (configuration only,
+must total 100%, no on-chain enforcement yet). Records are in
+backend memory and reset on restart. See README for details.
