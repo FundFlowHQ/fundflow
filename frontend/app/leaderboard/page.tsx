@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { getAllApplications, getLeaderboard, getPools, getProfiles, ContributorProfile } from '@/lib/api';
 import GlobalAnalytics from '@/components/GlobalAnalytics';
 import { categoryForPool } from '@/lib/categories';
+import { Skeleton } from '@/components/Skeleton';
 import { Application, GrantPool, LeaderboardEntry } from '@/types';
 
 /**
@@ -62,7 +63,36 @@ export default function LeaderboardPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-gray-400 font-mono py-20 text-center">Loading…</p>
+        <div className="border border-gray-100 dark:border-gray-800 rounded-2xl overflow-hidden">
+          <div className="hidden sm:grid grid-cols-12 gap-4 px-5 py-3 text-xs font-mono uppercase tracking-widest text-gray-400 bg-gray-50 dark:bg-gray-900">
+            <div className="col-span-1">Rank</div>
+            <div className="col-span-6">Builder</div>
+            <div className="col-span-3 text-right">Total XLM</div>
+            <div className="col-span-2 text-right">Grants</div>
+          </div>
+          {Array(5)
+            .fill(0)
+            .map((_, i) => (
+              <div
+                key={i}
+                className={`px-5 py-4 ${
+                  i !== 4 ? 'border-b border-gray-100 dark:border-gray-800' : ''
+                }`}
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Skeleton className="w-6 h-4" />
+                    <Skeleton className="w-6 h-6 rounded-md shrink-0" />
+                    <Skeleton className="w-40 h-4" />
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <Skeleton className="w-24 h-4" />
+                    <Skeleton className="w-16 h-4" />
+                  </div>
+                </div>
+              </div>
+            ))}
+        </div>
       ) : entries.length === 0 ? (
         <div className="text-center py-20 text-gray-400 font-mono text-sm border border-dashed border-gray-200 dark:border-gray-700 rounded-2xl">
           No funded grants yet. Approved applications will appear here.
