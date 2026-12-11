@@ -62,18 +62,18 @@ function ProposalContent({ app }: { app: Application }) {
 
   if (!ipfsHash) {
     return (
-      <p className="text-sm text-gray-500 line-clamp-2">{proposalText}</p>
+      <p className="text-sm text-gray-500 line-clamp-2 break-words">{proposalText}</p>
     );
   }
 
   return (
     <div>
       {content ? (
-        <div className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto">
+        <div className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap break-words leading-relaxed max-h-48 overflow-y-auto">
           {content}
         </div>
       ) : (
-        <p className="text-sm text-gray-500 line-clamp-2">{proposalText}</p>
+        <p className="text-sm text-gray-500 line-clamp-2 break-words">{proposalText}</p>
       )}
       <div className="flex items-center gap-3 mt-2">
         <a
@@ -367,10 +367,10 @@ export default function PoolDetailPage() {
           </div>
         </div>
 
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50 mb-2">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50 mb-2 break-words">
           {pool.name}
         </h1>
-        <p className="text-sm text-gray-500 mb-3">{pool.description}</p>
+        <p className="text-sm text-gray-500 mb-3 break-words">{pool.description}</p>
         <span className="inline-block text-xs px-2 py-0.5 mb-4 rounded-full border font-mono bg-blue-50 text-blue-700 border-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900">
           {categoryForPool(pool)}
         </span>
@@ -381,7 +381,7 @@ export default function PoolDetailPage() {
           </div>
         )}
         <button onClick={() => handleFlag('pool', pool.id)}
-          className="mt-2 text-xs text-gray-400 hover:text-red-500 underline">
+          className="mt-2 inline-flex items-center min-h-[40px] text-xs text-gray-400 hover:text-red-500 underline">
           Flag this pool for review
         </button>
         {flagMessage && <p className="text-xs text-gray-500 mt-1">{flagMessage}</p>}
@@ -400,7 +400,7 @@ export default function PoolDetailPage() {
           )}
         </div>
 
-        <div className="flex items-center gap-4 mb-4 text-sm font-mono text-gray-500">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4 text-sm font-mono text-gray-500">
           <span>Creator:</span>
           <StellarLink address={pool.creator} />
           <CopyAddress address={pool.creator} label="Copy creator address" />
@@ -521,7 +521,7 @@ export default function PoolDetailPage() {
                 key={app.id}
                 className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900"
               >
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-2">
                   <div className="flex items-center gap-2">
                     <Link
                       href={`/contributors/${app.applicant}`}
@@ -546,7 +546,7 @@ export default function PoolDetailPage() {
                 </div>
                 <ProposalContent app={app} />
                 <button onClick={() => handleFlag('application', app.id)}
-                  className="mt-1 text-xs text-gray-400 hover:text-red-500 underline">
+                  className="mt-1 inline-flex items-center min-h-[40px] text-xs text-gray-400 hover:text-red-500 underline">
                   Flag application for review
                 </button>
                 <div className="flex flex-wrap items-center gap-3 mt-4">

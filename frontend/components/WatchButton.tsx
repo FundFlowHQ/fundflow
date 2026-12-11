@@ -25,7 +25,7 @@ export default function WatchButton({ poolId }: { poolId: number }) {
         e.stopPropagation();
         setWatched(toggleWatchlist(poolId));
       }}
-      className={`inline-flex items-center justify-center w-9 h-9 min-h-[36px] rounded-lg border transition-colors ${
+      className={`inline-flex items-center justify-center w-11 h-11 min-h-[44px] rounded-lg border transition-colors ${
         watched
           ? 'bg-amber-50 border-amber-200 text-amber-600 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-400'
           : 'border-gray-200 dark:border-gray-700 text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-900'

@@ -155,12 +155,12 @@ export default function PoolFunding({ poolId, creator }: { poolId: number; creat
         <form onSubmit={handleSplits} className="flex flex-col gap-2">
           {splitRows.map((row, i) => (
             <div key={i} className="flex flex-wrap gap-2">
-              <input value={row.address} onChange={(e) => setSplitRows((p) => p.map((r, j) => j === i ? { ...r, address: e.target.value } : r))} placeholder="Recipient address (G…)" aria-label="Split recipient address" className={`${inputCls} flex-1 min-w-[200px]`} />
-              <input value={row.label} onChange={(e) => setSplitRows((p) => p.map((r, j) => j === i ? { ...r, label: e.target.value } : r))} placeholder="Label" aria-label="Split label" className={inputCls} />
+              <input value={row.address} onChange={(e) => setSplitRows((p) => p.map((r, j) => j === i ? { ...r, address: e.target.value } : r))} placeholder="Recipient address (G…)" aria-label="Split recipient address" className={`${inputCls} flex-1 min-w-0 w-full sm:w-auto sm:min-w-[200px]`} />
+              <input value={row.label} onChange={(e) => setSplitRows((p) => p.map((r, j) => j === i ? { ...r, label: e.target.value } : r))} placeholder="Label" aria-label="Split label" className={`${inputCls} flex-1 min-w-0`} />
               <input value={row.percent} onChange={(e) => setSplitRows((p) => p.map((r, j) => j === i ? { ...r, percent: e.target.value } : r))} placeholder="%" inputMode="decimal" aria-label="Split percent" className={`${inputCls} w-20`} />
             </div>
           ))}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setSplitRows((p) => [...p, { address: '', label: '', percent: '' }])} className="px-3 py-2 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700">Add recipient</button>
             <button type="submit" className="px-4 py-2 min-h-[44px] text-sm rounded-xl bg-blue-600 text-white hover:bg-blue-700">Save splits (must total 100%)</button>
           </div>

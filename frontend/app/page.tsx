@@ -4,7 +4,7 @@ import PasskeyOnboarding from '@/components/PasskeyOnboarding';
 export default function Home() {
   return (
     <div>
-      <section className="text-center py-20">
+      <section className="text-center py-12 sm:py-20">
         <div className="text-sm font-mono text-gray-400 uppercase tracking-widest mb-6">
           Stellar · Soroban · Web3
         </div>
@@ -19,13 +19,13 @@ export default function Home() {
         <div className="flex gap-4 justify-center flex-wrap">
           <Link
             href="/pools"
-            className="px-6 py-3 min-h-[44px] bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors"
+            className="px-5 sm:px-6 py-3 min-h-[44px] text-center bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors"
           >
             Explore pools
           </Link>
           <Link
             href="/pools/create"
-            className="px-6 py-3 min-h-[44px] border border-gray-200 dark:border-gray-700 rounded-xl font-medium hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+            className="px-5 sm:px-6 py-3 min-h-[44px] text-center border border-gray-200 dark:border-gray-700 rounded-xl font-medium hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
           >
             Create a pool →
           </Link>
@@ -52,7 +52,7 @@ export default function Home() {
         ].map((f) => (
           <div
             key={f.title}
-            className="p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950"
+            className="p-5 sm:p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950"
           >
             <div className="text-2xl text-blue-500 mb-3">{f.icon}</div>
             <h3 className="font-semibold text-gray-900 dark:text-gray-50 mb-2">
@@ -65,7 +65,7 @@ export default function Home() {
 
       <PasskeyOnboarding />
 
-      <section className="mt-16 p-8 rounded-2xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900">
+      <section className="mt-10 sm:mt-16 p-5 sm:p-8 rounded-2xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900">
         <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-4">
           <div>
             <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-50 mb-1">

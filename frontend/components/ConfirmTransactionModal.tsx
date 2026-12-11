@@ -39,7 +39,7 @@ export default function ConfirmTransactionModal({
       onClick={busy ? undefined : onCancel}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-white dark:bg-gray-950 border border-gray-100 dark:border-gray-800 p-6 shadow-xl"
+        className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white dark:bg-gray-950 border border-gray-100 dark:border-gray-800 p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-50">{title}</h2>
@@ -89,7 +89,7 @@ export default function ConfirmTransactionModal({
           <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>
         )}
 
-        <div className="mt-6 flex gap-3">
+        <div className="mt-6 flex flex-col-reverse min-[420px]:flex-row gap-3">
           <button
             onClick={onCancel}
             disabled={busy}

@@ -29,7 +29,7 @@ export default function ConnectWalletModal() {
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-neutral-900 p-6 shadow-xl">
+      <div className="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-white dark:bg-neutral-900 p-5 sm:p-6 shadow-xl">
         <h2 className="text-lg font-semibold mb-1">{message}</h2>
         <p className="text-sm text-gray-500 mb-4">
           This action needs your wallet, and a one-time signature to
@@ -38,13 +38,13 @@ export default function ConnectWalletModal() {
         </p>
         {(['freighter', 'xbull'] as WalletType[]).map((t) => (
           <button key={t} disabled={busy || isConnecting} onClick={() => void choose(t)}
-            className="w-full mb-2 rounded-lg border px-4 py-3 text-left font-medium hover:bg-gray-50 dark:hover:bg-neutral-800 disabled:opacity-50">
+            className="w-full mb-2 rounded-lg border px-4 py-3 min-h-[44px] text-left font-medium hover:bg-gray-50 dark:hover:bg-neutral-800 disabled:opacity-50">
             Connect {WALLET_LABELS[t]}
           </button>
         ))}
         {(localError || error) && <p className="text-sm text-red-500 mt-2">{localError || error}</p>}
         <button disabled={busy} onClick={() => close(false)}
-          className="w-full mt-3 text-sm text-gray-500 hover:underline">Cancel</button>
+          className="w-full mt-3 min-h-[44px] text-sm text-gray-500 hover:underline">Cancel</button>
       </div>
     </div>
   );

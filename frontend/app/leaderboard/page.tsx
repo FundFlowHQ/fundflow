@@ -84,8 +84,8 @@ export default function LeaderboardPage() {
                   : ''
               }`}
             >
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center justify-between gap-3 sm:gap-4">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                   <span className="text-sm font-semibold text-gray-500">#{idx + 1}</span>
                   {profiles[entry.address]?.github && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -121,7 +121,7 @@ export default function LeaderboardPage() {
                     )}
                   </span>
                 </div>
-                <div className="flex items-center gap-4 font-mono text-sm">
+                <div className="flex items-center gap-2 sm:gap-4 font-mono text-sm shrink-0">
                   <span className="text-gray-900 dark:text-gray-100">
                     {entry.totalReceived.toLocaleString('en-US', {
                       minimumFractionDigits: 2,
@@ -147,7 +147,7 @@ export default function LeaderboardPage() {
           <div className="flex flex-col gap-3">
             {activePools.map(({ pool, applications: appCount, votes, funded }) => (
               <Link key={pool.id} href={`/pools/${pool.id}`}>
-                <div className="flex items-center justify-between gap-4 p-5 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 hover:border-blue-200 dark:hover:border-blue-800 transition-colors">
+                <div className="flex items-center justify-between gap-3 sm:gap-4 p-4 sm:p-5 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 hover:border-blue-200 dark:hover:border-blue-800 transition-colors">
                   <div className="min-w-0">
                     <p className="font-medium text-gray-900 dark:text-gray-50 truncate">{pool.name}</p>
                     <p className="text-xs font-mono text-gray-400 mt-0.5">

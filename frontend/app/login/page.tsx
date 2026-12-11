@@ -103,7 +103,7 @@ function LoginInner() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 p-6 shadow-sm">
+        <div className="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-neutral-900 p-5 sm:p-6 shadow-sm">
           {!restoreChecked ? (
             <p className="text-center text-sm text-gray-500 py-6">
               Checking wallet session…
@@ -144,7 +144,7 @@ function LoginInner() {
               <button
                 disabled={busy}
                 onClick={disconnect}
-                className="w-full mt-3 text-sm text-gray-500 hover:underline disabled:opacity-50"
+                className="w-full mt-3 min-h-[44px] text-sm text-gray-500 hover:underline disabled:opacity-50"
               >
                 Use a different wallet
               </button>

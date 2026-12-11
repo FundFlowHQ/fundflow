@@ -61,10 +61,10 @@ function AdminPageInner() {
       {!mod || mod.flags.length === 0 ? <p className="text-sm text-gray-500">No flags yet.</p> : (
         <ul className="flex flex-col gap-2">
           {mod.flags.map((f) => (
-            <li key={f.id} className="p-4 rounded-xl border border-gray-100 dark:border-gray-800 text-sm">
+            <li key={f.id} className="p-4 rounded-xl border border-gray-100 dark:border-gray-800 text-sm break-words">
               <span className="font-mono">{f.kind} #{f.targetId}</span> — {f.reason}
               <span className="text-gray-400"> · by {typeof f.reporter === 'string' && f.reporter.length > 8 ? `${f.reporter.slice(0, 4)}…${f.reporter.slice(-4)}` : 'unknown'} · {f.resolved ? 'resolved' : 'open'}</span>
-              <span className="flex gap-2 mt-2">
+              <span className="flex flex-wrap gap-2 mt-2">
                 <button disabled={acting !== null} onClick={() => act(f.kind, f.targetId, 'hide')} className="px-3 py-1.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700">Hide</button>
                 <button disabled={acting !== null} onClick={() => act(f.kind, f.targetId, 'unhide')} className="px-3 py-1.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700">Unhide</button>
                 <button disabled={acting !== null} onClick={() => act(f.kind, f.targetId, 'resolve')} className="px-3 py-1.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700">Resolve</button>

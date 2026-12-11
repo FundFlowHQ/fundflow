@@ -47,6 +47,46 @@
 :root[data-theme='sunset']{--background:#fff7ed;--foreground:#431407;--color-gray-50:#fff7ed;--color-gray-100:#ffedd5;--color-gray-200:#fed7aa;--color-gray-300:#fdba74;--color-gray-400:#b07a52;--color-gray-500:#96603c;--color-gray-600:#7c4a2d;--color-gray-700:#5f3820;--color-gray-800:#472816;--color-gray-900:#331a0d;--color-gray-950:#1f0f06;--color-blue-400:#fb923c;--color-blue-500:#f97316;--color-blue-600:#ea580c;--color-blue-700:#c2410c}
 :root[data-theme='rose']{--background:#fff1f2;--foreground:#4c0519;--color-gray-50:#fff1f2;--color-gray-100:#ffe4e6;--color-gray-200:#fecdd3;--color-gray-300:#fda4af;--color-gray-400:#b06a78;--color-gray-500:#96505f;--color-gray-600:#7a3c4b;--color-gray-700:#5d2b38;--color-gray-800:#451e29;--color-gray-900:#33141d;--color-gray-950:#1f0a10;--color-blue-400:#fb7185;--color-blue-500:#f43f5e;--color-blue-600:#e11d48;--color-blue-700:#be123c}
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body {
+  max-width: 100%;
+  /* Guard against stray absolutely-positioned decorations causing a
+     horizontal scrollbar; real layout overflow is fixed per-component. */
+  overflow-x: clip;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Long unbroken strings (wallet addresses, URLs, hashes) in prose wrap
+   instead of forcing the page wider than the viewport. */
+p,
+li,
+dd,
+dt,
+h1,
+h2,
+h3 {
+  overflow-wrap: break-word;
+}
+
+/* iOS Safari zooms the page when a focused field is under 16px. */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

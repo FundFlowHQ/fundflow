@@ -43,9 +43,9 @@ export default function EmbedPoolPage() {
   const native = isNativeXlmPool(pool);
 
   return (
-    <div className="max-w-sm mx-auto p-5 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
+    <div className="w-full max-w-sm mx-auto p-4 sm:p-5 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
       <p className="text-xs font-mono text-gray-400 uppercase tracking-widest mb-2">FundFlow grant pool</p>
-      <h1 className="font-semibold text-lg mb-1">{pool.name}</h1>
+      <h1 className="font-semibold text-lg mb-1 break-words">{pool.name}</h1>
       <p className="text-sm text-gray-500 line-clamp-3 mb-4">{pool.description}</p>
       <p className="text-sm font-mono mb-4">
         {amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}{' '}

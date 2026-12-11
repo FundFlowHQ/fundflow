@@ -66,7 +66,7 @@ export default function NotificationBell() {
       </button>
       </Tooltip>
       {open && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-lg z-50 p-3">
+        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-lg z-50 p-3">
           <p className="text-sm font-semibold mb-2">Notifications</p>
           {items.length === 0 ? (
             <p className="text-sm text-gray-500">No notifications yet. Votes, applications and payouts for your wallet will appear here.</p>

@@ -39,7 +39,7 @@ export default function Navbar({
 
   return (
     <nav className="sticky top-0 z-50 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
-      <div className="px-4 sm:px-6 h-16 flex items-center justify-between gap-3 xl:gap-6">
+      <div className="px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3 xl:gap-6">
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={onMenuToggle}
@@ -50,7 +50,7 @@ export default function Navbar({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <Link href="/" className="font-semibold text-lg tracking-tight whitespace-nowrap shrink-0">
+          <Link href="/" className="font-semibold text-base sm:text-lg tracking-tight whitespace-nowrap shrink-0">
             ◈ FundFlow
           </Link>
           <span className="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-400 whitespace-nowrap">
@@ -58,7 +58,7 @@ export default function Navbar({
           </span>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3 xl:gap-4 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-3 xl:gap-4 shrink-0">
           <div className="hidden lg:block">
             <GlobalSearch widthClass="w-40 xl:w-56" />
           </div>
@@ -68,7 +68,7 @@ export default function Navbar({
             <SettingsMenu />
           </div>
           {/* Wallet connection status indicator */}
-          <div className="relative group flex items-center justify-center w-3 h-3">
+          <div className="relative group hidden min-[400px]:flex items-center justify-center w-3 h-3">
             {isConnecting && (
               <span className="absolute inline-block w-3 h-3 rounded-full bg-yellow-400 animate-ping opacity-75" />
             )}

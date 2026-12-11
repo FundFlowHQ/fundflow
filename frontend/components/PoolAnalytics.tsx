@@ -48,7 +48,7 @@ export default function PoolAnalytics({ pool, applications }: PoolAnalyticsProps
         Pool analytics
       </h2>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
         <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900">
           <p className="text-xs font-mono text-gray-400 mb-1">Applications</p>
           <p className="text-xl font-semibold text-gray-900 dark:text-gray-50">
@@ -113,7 +113,7 @@ export default function PoolAnalytics({ pool, applications }: PoolAnalyticsProps
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="flex items-center gap-4 mt-2 text-xs text-gray-400">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-gray-400">
             <div className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded-sm bg-blue-500" />
               Pending

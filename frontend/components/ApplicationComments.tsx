@@ -56,7 +56,7 @@ export default function ApplicationComments({ appId }: { appId: number }) {
               <span className="text-xs text-gray-400">
                 {new Date(comment.createdAt).toLocaleString()}
               </span>
-              <p className="text-gray-600 dark:text-gray-300 whitespace-pre-wrap">{comment.body}</p>
+              <p className="text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words">{comment.body}</p>
             </li>
           ))}
         </ul>
@@ -69,7 +69,7 @@ export default function ApplicationComments({ appId }: { appId: number }) {
             placeholder="Add a comment…"
             aria-label="Add a comment"
             maxLength={1000}
-            className="flex-1 px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-sm text-gray-900 dark:text-gray-100"
+            className="flex-1 min-w-0 px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-sm text-gray-900 dark:text-gray-100"
           />
           <button
             type="submit"

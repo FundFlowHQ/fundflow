@@ -50,7 +50,7 @@ export function SkeletonDetail() {
         <Skeleton className="w-12 h-12 rounded-xl" />
         <Skeleton className="w-16 h-6 rounded-full" />
       </div>
-      <Skeleton className="w-64 h-7 mb-2" />
+      <Skeleton className="w-48 max-w-full sm:w-64 h-7 mb-2" />
       <Skeleton className="w-full h-4 mb-6" />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {Array(3)

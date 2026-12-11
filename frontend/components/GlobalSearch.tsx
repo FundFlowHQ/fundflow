@@ -81,7 +81,7 @@ export default function GlobalSearch({ onNavigate, widthClass = 'w-full sm:w-56'
         }}
         placeholder="Search pools, contributors…"
         aria-label="Search pools and contributors"
-        className="w-full px-3 py-2 min-h-[40px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-sm text-gray-900 dark:text-gray-100 outline-none focus:border-blue-400 transition-colors"
+        className="w-full px-3 py-2 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-sm text-gray-900 dark:text-gray-100 outline-none focus:border-blue-400 transition-colors"
       />
       </Tooltip>
       {showResults && (
@@ -100,7 +100,7 @@ export default function GlobalSearch({ onNavigate, widthClass = 'w-full sm:w-56'
                       key={pool.id}
                       href={`/pools/${pool.id}`}
                       onClick={close}
-                      className="block px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-900"
+                      className="flex items-center min-h-[44px] px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-900"
                     >
                       <span className="block text-sm font-medium text-gray-900 dark:text-gray-50">{pool.name}</span>
                       <span className="block text-xs text-gray-400 truncate">{pool.description}</span>
@@ -116,7 +116,7 @@ export default function GlobalSearch({ onNavigate, widthClass = 'w-full sm:w-56'
                       key={c.address}
                       href={`/contributors/${c.address}`}
                       onClick={close}
-                      className="block px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-900"
+                      className="flex items-center min-h-[44px] px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-900"
                     >
                       <span className="block text-sm font-mono text-gray-900 dark:text-gray-50">
                         {c.address.slice(0, 8)}…{c.address.slice(-6)}

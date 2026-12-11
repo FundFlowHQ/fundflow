@@ -33,7 +33,7 @@ const COLUMNS: { heading: string; links: { href: string; label: string }[] }[] =
 export default function Footer() {
   return (
     <footer className="border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 mt-16">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-2 md:grid-cols-4 gap-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-4 gap-8">
         <div className="col-span-2 md:col-span-1">
           <p className="font-semibold text-lg tracking-tight text-gray-900 dark:text-gray-50">◈ FundFlow</p>
           <p className="text-sm text-gray-500 mt-2 leading-relaxed">
@@ -46,7 +46,7 @@ export default function Footer() {
             <ul className="flex flex-col gap-2">
               {col.links.map((link) => (
                 <li key={link.href}>
-                  <Link href={link.href} className="text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+                  <Link href={link.href} className="inline-flex items-center min-h-[40px] text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
                     {link.label}
                   </Link>
                 </li>

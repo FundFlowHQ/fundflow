@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import AppChrome from '@/components/AppChrome';
@@ -9,6 +9,11 @@ const inter = Inter({ subsets: ['latin'] });
 
 const SITE_DESCRIPTION =
   'Create grant pools, apply for funding, vote, and distribute grants transparently on-chain via Soroban smart contracts on Stellar (testnet).';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
