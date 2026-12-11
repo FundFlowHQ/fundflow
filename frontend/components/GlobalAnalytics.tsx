@@ -47,7 +47,7 @@ export default function GlobalAnalytics({
           <div className="flex flex-col gap-2">
             {byPool.map((pool) => (
               <div key={pool.id} className="flex items-center gap-2 text-xs">
-                <span className="w-28 truncate text-gray-500">{pool.name}</span>
+                <span className="w-20 sm:w-28 shrink-0 truncate text-gray-500">{pool.name}</span>
                 <div className="flex-1 h-4 rounded bg-gray-100 dark:bg-gray-900 overflow-hidden">
                   <div
                     className="h-full bg-blue-500 rounded"
@@ -64,7 +64,7 @@ export default function GlobalAnalytics({
           <div className="flex flex-col gap-2">
             {byPool.map((pool) => (
               <div key={pool.id} className="flex items-center gap-2 text-xs">
-                <span className="w-28 truncate text-gray-500">{pool.name}</span>
+                <span className="w-20 sm:w-28 shrink-0 truncate text-gray-500">{pool.name}</span>
                 <div className="flex-1 h-4 rounded bg-gray-100 dark:bg-gray-900 overflow-hidden">
                   <div
                     className="h-full bg-green-500 rounded"

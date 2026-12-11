@@ -180,7 +180,7 @@ export default function ContributorPage() {
           ))}
         </div>
         <p className="text-xs text-gray-400 mb-4">Reputation is a simple score from GitHub profile, applications, funded grants, pools created and recorded contributions. It is not identity verification.</p>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
           {[
             { label: 'XLM received', value: totalReceivedXlm.toLocaleString('en-US', { maximumFractionDigits: 0 }) },
             { label: 'Grants funded', value: String(funded.length) },

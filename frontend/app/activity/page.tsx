@@ -70,8 +70,8 @@ export default function ActivityPage() {
         <ul className="flex flex-col gap-3">
           {items.map((item) =>
             item.kind === 'pool' ? (
-              <li key={item.id} className="p-5 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
-                <div className="flex items-center justify-between gap-3 mb-1">
+              <li key={item.id} className="p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-1">
                   <p className="text-sm text-gray-500">
                     <span className="text-blue-500 font-mono text-xs uppercase tracking-widest mr-2">Pool</span>
                     <Link href={`/pools/${item.pool.id}`} className="font-semibold text-gray-900 dark:text-gray-50 hover:underline">
@@ -88,7 +88,7 @@ export default function ActivityPage() {
                 </p>
               </li>
             ) : (
-              <li key={item.id} className="p-5 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
+              <li key={item.id} className="p-4 sm:p-5 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
                 <p className="text-sm text-gray-500 mb-1">
                   <span className="text-blue-500 font-mono text-xs uppercase tracking-widest mr-2">Application</span>
                   <Link href={`/contributors/${item.app.applicant}`} className="font-mono text-blue-600 hover:underline">

@@ -56,8 +56,8 @@ export default function RetroPage() {
       {nominations.length === 0 ? <p className="text-sm text-gray-400 mb-6">No nominations yet.</p> : (
         <div className="flex flex-col gap-3 mb-8">{nominations.map((n) => (
           <div key={n.id} className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900">
-            <p className="font-medium text-gray-900 dark:text-gray-50">{n.title}</p>
-            <p className="text-sm text-gray-500 whitespace-pre-wrap">{n.description}</p>
+            <p className="font-medium text-gray-900 dark:text-gray-50 break-words">{n.title}</p>
+            <p className="text-sm text-gray-500 whitespace-pre-wrap break-words">{n.description}</p>
             <p className="text-xs font-mono text-gray-400 mt-2">
               Beneficiary <Link href={`/contributors/${n.beneficiary}`} className="text-blue-600 hover:underline">{n.beneficiary.slice(0, 6)}…{n.beneficiary.slice(-6)}</Link>
               {n.link && <> · <a href={n.link} target="_blank" rel="noreferrer" className="text-blue-600 hover:underline">View work</a></>}

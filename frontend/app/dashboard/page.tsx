@@ -60,7 +60,7 @@ function DashboardPageInner() {
         <p className="text-gray-500 mb-4">Connect your wallet to view your dashboard</p>
         <button
           onClick={connect}
-          className="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors"
+          className="px-6 py-3 min-h-[44px] bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors"
         >
           Connect Freighter
         </button>
@@ -174,14 +174,14 @@ function DashboardPageInner() {
         <div className="flex flex-col gap-3">
           {pools.map((pool) => (
             <Link key={pool.id} href={`/pools/${pool.id}`}>
-              <div className="flex items-center justify-between p-5 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 hover:border-blue-200 dark:hover:border-blue-800 transition-colors">
+              <div className="flex items-center justify-between gap-3 p-4 sm:p-5 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 hover:border-blue-200 dark:hover:border-blue-800 transition-colors">
                 <div>
                   <p className="font-medium text-gray-900 dark:text-gray-50">{pool.name}</p>
                   <p className="text-sm text-gray-400 font-mono mt-0.5">
                     {(Number(pool.remaining_amount) / 10_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })} XLM remaining
                   </p>
                 </div>
-                <div className="flex flex-col items-end gap-1">
+                <div className="flex flex-col items-end gap-1 shrink-0">
                   <CountdownTimer deadline={pool.deadline} />
                   <PoolStatusBadge isActive={pool.is_active} />
                 </div>

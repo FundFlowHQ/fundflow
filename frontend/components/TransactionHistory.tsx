@@ -95,7 +95,7 @@ export default function TransactionHistory({ address }: { address: string }) {
                   href={`https://stellar.expert/explorer/testnet/tx/${op.transaction_hash}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between gap-4 p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 hover:border-blue-200 dark:hover:border-blue-800 transition-colors"
+                  className="flex items-center justify-between gap-3 sm:gap-4 p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 hover:border-blue-200 dark:hover:border-blue-800 transition-colors"
                 >
                   <div>
                     <p className="text-sm font-medium text-gray-900 dark:text-gray-50">

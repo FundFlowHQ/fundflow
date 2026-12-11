@@ -110,20 +110,20 @@ export default function MilestoneEscrow({
             value={receiver}
             onChange={(e) => setReceiver(e.target.value)}
             placeholder="Applicant Stellar address (G...)"
-            className="px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent text-sm font-mono"
+            className="w-full min-w-0 px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent text-sm font-mono"
           />
           <input
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="Amount (USDC)"
             inputMode="decimal"
-            className="px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent text-sm"
+            className="w-full min-w-0 px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent text-sm"
           />
           <input
             value={milestone}
             onChange={(e) => setMilestone(e.target.value)}
             placeholder="Milestone the applicant must deliver"
-            className="px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent text-sm"
+            className="w-full min-w-0 px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent text-sm"
           />
           {error && (
             <div className="px-4 py-3 rounded-xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm">

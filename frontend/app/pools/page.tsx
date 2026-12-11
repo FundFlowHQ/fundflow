@@ -108,7 +108,7 @@ export default function PoolsPage() {
       </div>
 
       {!loading && pools.length > 0 && (
-        <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-3 sm:gap-4 mb-6">
           {[
             { label: 'Total pools', value: String(stats.total) },
             { label: 'Active pools', value: String(stats.active) },
@@ -137,7 +137,7 @@ export default function PoolsPage() {
               <Link
                 key={pool.id}
                 href={`/pools/${pool.id}`}
-                className="inline-flex items-center gap-2 px-3 py-2 min-h-[40px] rounded-xl border border-gray-200 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
               >
                 {pool.name}
                 <DeadlineBadge deadline={pool.deadline} />
@@ -154,7 +154,7 @@ export default function PoolsPage() {
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search pools by name or description…"
           aria-label="Search pools"
-          className={`${inputClasses} flex-1`}
+          className={`${inputClasses} flex-1 min-w-0 w-full sm:w-auto`}
         />
         <select
           value={status}
@@ -242,7 +242,7 @@ export default function PoolsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {visiblePools.map((pool) => (
             <Link key={pool.id} href={`/pools/${pool.id}`}>
-              <div className="p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 hover:border-blue-200 dark:hover:border-blue-800 transition-colors cursor-pointer h-full">
+              <div className="p-4 sm:p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 hover:border-blue-200 dark:hover:border-blue-800 transition-colors cursor-pointer h-full">
                 <div className="flex items-center justify-between mb-3">
                   <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-500 font-semibold">
                     {(pool.name?.trim()?.[0] ?? '?').toUpperCase()}
@@ -253,14 +253,14 @@ export default function PoolsPage() {
                     <WatchButton poolId={pool.id} />
                   </div>
                 </div>
-                <h3 className="font-semibold text-gray-900 dark:text-gray-50 mb-1">{pool.name}</h3>
+                <h3 className="font-semibold text-gray-900 dark:text-gray-50 mb-1 break-words">{pool.name}</h3>
                 <Tooltip label={`Category: ${categoryForPool(pool)} — derived from the pool name and description`} className="mb-2">
                   <span className="inline-block text-xs px-2 py-0.5 rounded-full border font-mono bg-blue-50 text-blue-700 border-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900">
                     {categoryForPool(pool)}
                   </span>
                 </Tooltip>
                 <p className="text-sm text-gray-500 line-clamp-2 mb-4">{pool.description}</p>
-                <div className="flex justify-between items-center text-xs font-mono text-gray-400 gap-4">
+                <div className="flex flex-wrap justify-between items-center text-xs font-mono text-gray-400 gap-x-4 gap-y-1">
                   <span>
                     {(Number(pool.remaining_amount) / 10_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })} XLM left
                     {pool.token === NATIVE_XLM_TOKEN && (

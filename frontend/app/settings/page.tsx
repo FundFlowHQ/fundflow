@@ -66,7 +66,7 @@ function SettingsPageInner() {
       <div className="flex flex-col gap-4">
         <section className={cardClasses}>
           <h2 className={headingClasses}>Appearance</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Colour theme">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Colour theme">
             {THEMES.map((t) => (
               <button
                 key={t.id}
@@ -108,7 +108,7 @@ function SettingsPageInner() {
               <dt className="text-gray-500">Wallet</dt>
               <dd className="font-mono text-gray-900 dark:text-gray-50">{isConnected ? WALLET_LABELS[walletType] : 'Freighter or xBull'}</dd>
             </div>
-            <div className="flex justify-between items-center gap-4">
+            <div className="flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
               <dt className="text-gray-500">Connected address</dt>
               <dd className="flex items-center gap-2">
                 {isConnected && address ? (
@@ -119,7 +119,7 @@ function SettingsPageInner() {
                     <CopyAddress address={address} />
                   </>
                 ) : (
-                  <button onClick={connect} className="text-sm px-3 py-2 min-h-[40px] rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors">
+                  <button onClick={connect} className="text-sm px-3 py-2 min-h-[44px] rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors">
                     Connect wallet
                   </button>
                 )}
@@ -174,7 +174,7 @@ function SettingsPageInner() {
               <button
                 onClick={clearWatchlist}
                 disabled={watchCount === 0}
-                className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 disabled:opacity-50 transition-colors"
+                className="px-3 py-2 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 disabled:opacity-50 transition-colors"
               >
                 Clear watchlist
               </button>
@@ -184,7 +184,7 @@ function SettingsPageInner() {
               <button
                 onClick={clearRecentlyViewed}
                 disabled={recentCount === 0}
-                className="px-3 py-2 min-h-[40px] rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 disabled:opacity-50 transition-colors"
+                className="px-3 py-2 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 disabled:opacity-50 transition-colors"
               >
                 Clear history
               </button>

@@ -32,7 +32,7 @@ export default function ImpactUpdates({ appId, applicant }: { appId: number; app
             <span className="font-medium text-gray-900 dark:text-gray-50">{u.title}</span>{' '}
             <Link href={`/contributors/${u.author}`} className="font-mono text-blue-600 hover:underline">{u.author.slice(0, 6)}…{u.author.slice(-6)}</Link>{' '}
             <span className="text-xs text-gray-400">{new Date(u.createdAt).toLocaleString()}</span>
-            <p className="text-gray-600 dark:text-gray-300 whitespace-pre-wrap">{u.body}</p>
+            <p className="text-gray-600 dark:text-gray-300 whitespace-pre-wrap break-words">{u.body}</p>
           </li>))}</ul>
       )}
       {isConnected && address === applicant ? (

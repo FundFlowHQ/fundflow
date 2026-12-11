@@ -133,7 +133,7 @@ export default function SettingsMenu({
         <h3 className="text-xs font-mono uppercase tracking-widest text-gray-400 mb-2">
           Theme
         </h3>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Colour theme">
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2" role="radiogroup" aria-label="Colour theme">
           {THEMES.map((t) => (
             <button
               key={t.id}

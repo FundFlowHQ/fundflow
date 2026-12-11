@@ -95,7 +95,7 @@ export default function SharePool({ poolId, poolName }: { poolId: number; poolNa
             alt={`QR code linking to pool ${poolName}`}
             width={180}
             height={180}
-            className="rounded-xl border border-gray-100 dark:border-gray-800 bg-white"
+            className="rounded-xl border border-gray-100 dark:border-gray-800 bg-white max-w-full h-auto"
           />
           <p className="text-xs text-gray-400 mt-2">Scan to open this pool.</p>
         </div>
