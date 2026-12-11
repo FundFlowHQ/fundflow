@@ -8,6 +8,7 @@ import {
 import { addNotification, listNotifications, markAllRead } from '../services/inAppNotifications';
 import { isValidAddress } from '../services/community';
 import { positiveIntId } from '../services/serialize';
+import { requireAuth, actor } from '../services/auth';
 
 const router = Router();
 
@@ -19,18 +20,20 @@ router.get('/status', (_req: Request, res: Response) => {
 });
 
 // GET /notifications/feed/:address — in-app notification center feed
-router.get('/feed/:address', (req: Request, res: Response) => {
+router.get('/feed/:address', requireAuth, (req: Request, res: Response) => {
+  if (actor(req) !== req.params.address) return res.status(403).json({ error: 'Cannot read another wallet\'s notifications' });
   res.json(listNotifications(req.params.address));
 });
 
 // POST /notifications/feed/:address/read — mark all read
-router.post('/feed/:address/read', (req: Request, res: Response) => {
+router.post('/feed/:address/read', requireAuth, (req: Request, res: Response) => {
+  if (actor(req) !== req.params.address) return res.status(403).json({ error: 'Cannot modify another wallet\'s notifications' });
   res.json({ marked: markAllRead(req.params.address) });
 });
 
 // POST /notifications/preferences — save an email for a wallet address
-router.post('/preferences', (req: Request, res: Response) => {
-  const { address, email } = req.body ?? {};
+router.post('/preferences', requireAuth, (req: Request, res: Response) => {
+  const { email } = req.body ?? {}; const address = actor(req);
   if (!isValidAddress(address)) {
     return res.status(400).json({ error: 'Valid wallet address required' });
   }
@@ -49,7 +52,7 @@ type GrantEvent = 'application_submitted' | 'application_voted' | 'funds_distrib
 // POST /notifications/event — notify the relevant party about a grant event.
 // Called by the frontend after the on-chain transaction succeeds. Sending
 // is a no-op unless Resend is configured and the recipient saved an email.
-router.post('/event', async (req: Request, res: Response) => {
+router.post('/event', requireAuth, async (req: Request, res: Response) => {
   try {
     const { type, poolId, appId } = (req.body ?? {}) as {
       type?: GrantEvent;

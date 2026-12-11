@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import RequireWallet from '@/components/RequireWallet';
 import Link from 'next/link';
 import { useWallet } from '@/lib/wallet';
 import { getPools, saveEmailPreference } from '@/lib/api';
@@ -13,7 +14,7 @@ import { GrantPool } from '@/types';
 import { downloadCsv, toCsv } from '@/lib/csv';
 import { categoryForPool } from '@/lib/categories';
 
-export default function DashboardPage() {
+function DashboardPageInner() {
   const { address, isConnected, connect } = useWallet();
   const [pools, setPools] = useState<GrantPool[]>([]);
   const [loading, setLoading] = useState(true);
@@ -219,4 +220,7 @@ export default function DashboardPage() {
       </section>
     </div>
   );
+}
+export default function DashboardPage() {
+  return (<RequireWallet message="Connect your wallet to view your dashboard"><DashboardPageInner /></RequireWallet>);
 }

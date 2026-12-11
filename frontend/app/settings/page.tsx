@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import RequireWallet from '@/components/RequireWallet';
 import Link from 'next/link';
 import { useWallet, WALLET_LABELS } from '@/lib/wallet';
 import { saveEmailPreference } from '@/lib/api';
@@ -23,7 +24,7 @@ function applyTheme(theme: Theme) {
 const cardClasses = 'p-5 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950';
 const headingClasses = 'text-sm font-mono text-gray-400 uppercase tracking-widest mb-3';
 
-export default function SettingsPage() {
+function SettingsPageInner() {
   const { address, walletType, isConnected, connect } = useWallet();
   const [theme, setTheme] = useState<Theme | null>(null);
   const [email, setEmail] = useState('');
@@ -186,4 +187,8 @@ export default function SettingsPage() {
       </div>
     </div>
   );
+}
+
+export default function SettingsPage() {
+  return (<RequireWallet message="Connect your wallet to view settings"><SettingsPageInner /></RequireWallet>);
 }

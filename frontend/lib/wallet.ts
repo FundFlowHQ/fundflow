@@ -6,6 +6,7 @@ import {
   isConnected,
   requestAccess,
   signTransaction as freighterSignTransaction,
+  signMessage as freighterSignMessage,
 } from '@stellar/freighter-api';
 
 /**
@@ -41,6 +42,8 @@ interface XBullSdk {
     xdr: string,
     opts: { network: string; publicKey: string }
   ) => Promise<string>;
+  // Not in xBull's documented injected SDK; feature-detected at runtime.
+  signMessage?: (message: string, opts?: { publicKey?: string }) => Promise<unknown>;
 }
 
 function getXBullSdk(): XBullSdk | null {
@@ -78,6 +81,8 @@ interface WalletStore {
    */
   persistedAddress: string | null;
   persistedWalletType: WalletType | null;
+  /** True once silent session restore has settled (gate-flash guard). */
+  restoreChecked: boolean;
   // Accepts a wallet name, or a click event from onClick={connect}
   // (treated as the default wallet, Freighter).
   connect: (walletType?: WalletType | object) => Promise<void>;
@@ -129,6 +134,7 @@ export const useWallet = create<WalletStore>()(
       error: null,
       persistedAddress: null,
       persistedWalletType: null,
+      restoreChecked: false,
 
       connect: async (requested?: WalletType | object) => {
         if (get().isConnecting) return; // in-flight guard
@@ -155,6 +161,7 @@ export const useWallet = create<WalletStore>()(
             persistedWalletType: walletType,
             isConnected: true,
             isConnecting: false,
+            restoreChecked: true,
           });
         } catch (e: unknown) {
           if (generation !== walletGeneration) return;
@@ -166,6 +173,7 @@ export const useWallet = create<WalletStore>()(
       },
 
       disconnect: () => {
+        if (typeof window !== 'undefined') window.localStorage.removeItem('fundflow-auth');
         // Cancel any pending connect/restore, and clear persisted
         // state so auto-reconnect does not run next load.
         walletGeneration++;
@@ -233,7 +241,7 @@ async function restorePersistedWallet(): Promise<void> {
 
   const { persistedAddress: savedAddress, persistedWalletType } =
     useWallet.getState();
-  if (!savedAddress) return;
+  if (!savedAddress) { useWallet.setState({ restoreChecked: true }); return; }
   const walletType: WalletType = persistedWalletType ?? 'freighter';
   const generation = walletGeneration;
 
@@ -306,12 +314,14 @@ async function restorePersistedWallet(): Promise<void> {
       walletType,
       isConnected: true,
       error: null,
+      restoreChecked: true,
     });
     return;
     } catch {
       fail();
     }
   }
+  useWallet.setState({ restoreChecked: true });
 }
 
 /**
@@ -345,4 +355,32 @@ export async function signTransaction(
     }
   }
   return freighterSignTransaction(xdr, opts);
+}
+
+/**
+ * Sign an auth challenge message. Freighter: SEP-53 via
+ * @stellar/freighter-api signMessage (returns base64 string or
+ * Buffer depending on version — normalized here).
+ * xBull: message signing is not in its documented injected SDK, so
+ * this feature-detects signMessage and fails honestly if absent;
+ * the backend only accepts SEP-53-verifiable signatures.
+ */
+export async function signMessage(message: string, address: string): Promise<string> {
+  const { walletType } = useWallet.getState();
+  if (walletType === 'xbull') {
+    const sdk = getXBullSdk();
+    if (!sdk || typeof sdk.signMessage !== 'function') {
+      throw new Error('xBull message signing is not available in this extension version. Connect with Freighter to sign in, or use xBull for browsing/transactions.');
+    }
+    const r: any = await sdk.signMessage(message, { publicKey: address });
+    const sig = typeof r === 'string' ? r : r?.signedMessage ?? r?.signature;
+    if (!sig || typeof sig !== 'string') throw new Error('xBull did not return a signature.');
+    return sig;
+  }
+  const r: any = await freighterSignMessage(message, { address });
+  if (r?.error || !r?.signedMessage) throw new Error(errorMessage(r?.error, 'Signature was declined.'));
+  if (r.signerAddress && r.signerAddress !== address) throw new Error('Signed with a different account than connected.');
+  return typeof r.signedMessage === 'string'
+    ? r.signedMessage
+    : Buffer.from(r.signedMessage).toString('base64');
 }

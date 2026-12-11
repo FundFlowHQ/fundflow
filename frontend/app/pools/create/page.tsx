@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import RequireWallet from '@/components/RequireWallet';
 import { useRouter } from 'next/navigation';
 import * as StellarSdk from '@stellar/stellar-sdk';
 import { useWallet, signTransaction } from '@/lib/wallet';
@@ -44,7 +45,7 @@ const POOL_TEMPLATES: PoolTemplate[] = [
 ];
 const NETWORK_PASSPHRASE = StellarSdk.Networks.TESTNET;
 
-export default function CreatePoolPage() {
+function CreatePoolPageInner() {
   const router = useRouter();
   const { address, isConnected, connect } = useWallet();
   const [loading, setLoading] = useState(false);
@@ -325,4 +326,8 @@ export default function CreatePoolPage() {
       />
     </div>
   );
+}
+
+export default function CreatePoolPage() {
+  return (<RequireWallet message="Connect your wallet to create a pool"><CreatePoolPageInner /></RequireWallet>);
 }

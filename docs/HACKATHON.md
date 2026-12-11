@@ -97,3 +97,19 @@ Freighter-or-xBull wallet choice remembered across refreshes with all
 signing routed through the connected wallet (Albedo pending its
 `@albedo-link/intent` dependency), and pool-deadline calendar export
 (Google Calendar link + .ics).
+
+## Soft gating + wallet-signature auth
+
+Public browsing (home, pools, pool details, leaderboard, activity,
+profiles, info pages, embeds) needs no wallet. Gated pages/actions
+(create pool, apply, dashboard, settings, admin, protected writes)
+prompt with a uniform connect-wallet modal and return to the target.
+On connect, the backend issues a single-use 5-minute challenge; the
+wallet signs it (Freighter: SEP-53), the backend verifies and issues
+a 24-hour session token (`AUTH_SECRET` on the backend; random
+per-process fallback resets sessions on restart). Protected writes
+derive the actor from the verified token, closing address
+impersonation for profiles/comments/pledges/notifications/escrow;
+moderation actions require the admin wallet. xBull message signing
+is undocumented in its injected SDK — feature-detected, not yet
+live-verified; Freighter is the verified auth path.

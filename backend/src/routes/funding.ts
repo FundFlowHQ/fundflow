@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { getPool, buildContributeTransaction } from '../services/stellar';
 import * as f from '../services/funding';
 import { addNotification } from '../services/inAppNotifications';
+import { requireAuth, actor } from '../services/auth';
 const router = Router();
 // Funding-feature data is persisted to Postgres when DATABASE_URL is
 // set; otherwise in-memory. See services/funding.ts for scope notes.
@@ -22,20 +23,20 @@ router.post('/pools/:id/contribute', async (req:Request,res:Response)=>{
   }catch(e){ console.error('contribute error:',e); res.status(500).json({error:'Failed to build contribution transaction'}); }
 });
 router.get('/contributions',(req,res)=>res.json(f.listContributions(req.query.poolId?Number(req.query.poolId):undefined)));
-router.post('/contributions',async(req,res)=>{const r=f.recordContribution(req.body??{}); if('error' in r) return res.status(400).json({error:r.error});
+router.post('/contributions',requireAuth,async(req,res)=>{const r=f.recordContribution({...(req.body??{}),donor:actor(req)}); if('error' in r) return res.status(400).json({error:r.error});
   try{ const pool:any=await getPool(Number(req.body?.poolId));
-    if(pool?.creator && pool.creator!==req.body?.donor) addNotification({address:pool.creator,type:'contribution',
+    if(pool?.creator && pool.creator!==actor(req)) addNotification({address:pool.creator,type:'contribution',
       title:'New contribution to your pool',body:`${req.body?.amountXlm} XLM was contributed to "${pool.name ?? req.body?.poolId}".`,
       link:`/pools/${req.body?.poolId}`});
   }catch{ /* best-effort */ }
   res.status(201).json(r.contribution);});
 router.get('/pools/:id/quadratic-estimate',(req,res)=>res.json(f.quadraticEstimate(Number(req.params.id))));
 router.get('/pledges',(req,res)=>res.json(f.listPledges(req.query.poolId?Number(req.query.poolId):undefined)));
-router.post('/pledges',(req,res)=>{const r=f.addPledge(req.body??{}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.pledge);});
+router.post('/pledges',requireAuth,(req,res)=>{const r=f.addPledge({...(req.body??{}),supporter:actor(req)}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.pledge);});
 router.get('/impact/:appId',(req,res)=>res.json(f.listImpactUpdates(Number(req.params.appId))));
-router.post('/impact/:appId',(req,res)=>{const r=f.addImpactUpdate({appId:Number(req.params.appId),author:req.body?.author,title:req.body?.title,body:req.body?.body}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.update);});
+router.post('/impact/:appId',requireAuth,(req,res)=>{const r=f.addImpactUpdate({appId:Number(req.params.appId),author:actor(req),title:req.body?.title,body:req.body?.body}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.update);});
 router.get('/retro',(_req,res)=>res.json(f.listRetro()));
-router.post('/retro',(req,res)=>{const r=f.addRetro(req.body??{}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.nomination);});
+router.post('/retro',requireAuth,(req,res)=>{const r=f.addRetro({...(req.body??{}),nominator:actor(req)}); if('error' in r) return res.status(400).json({error:r.error}); res.status(201).json(r.nomination);});
 router.get('/pools/:id/splits',(req,res)=>{const s=f.getSplits(Number(req.params.id)); if(!s) return res.status(404).json({error:'No splits configured'}); res.json(s);});
-router.post('/pools/:id/splits',(req,res)=>{const r=f.saveSplits({poolId:Number(req.params.id),owner:req.body?.owner,entries:req.body?.entries}); if('error' in r) return res.status(400).json({error:r.error}); res.json(r.splits);});
+router.post('/pools/:id/splits',requireAuth,(req,res)=>{const r=f.saveSplits({poolId:Number(req.params.id),owner:actor(req),entries:req.body?.entries}); if('error' in r) return res.status(400).json({error:r.error}); res.json(r.splits);});
 export default router;

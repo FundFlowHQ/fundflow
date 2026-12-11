@@ -11,6 +11,7 @@ import communityRouter from './routes/community';
 import fundingRouter from './routes/funding';
 import moderationRouter from './routes/moderation';
 import passkeyRouter from './routes/passkey';
+import authRouter from './routes/auth';
 import { initPersistence, storageMode } from './services/storage';
 
 dotenv.config();
@@ -22,6 +23,7 @@ app.use(cors());
 app.use(express.json());
 
 // Routes
+app.use('/auth', authRouter);
 app.use('/pools', poolsRouter);
 app.use('/applications', applicationsRouter);
 app.use('/leaderboard', leaderboardRouter);

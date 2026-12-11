@@ -1,5 +1,6 @@
 'use client';
 import { Suspense, useEffect, useRef, useState } from 'react';
+import RequireWallet from '@/components/RequireWallet';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import * as StellarSdk from '@stellar/stellar-sdk';
@@ -291,10 +292,14 @@ function ApplyForm() {
   );
 }
 
-export default function ApplyPage() {
+function ApplyPageInner() {
   return (
     <Suspense fallback={<p className="text-sm text-gray-400 font-mono py-20 text-center">Loading…</p>}>
       <ApplyForm />
     </Suspense>
   );
+}
+
+export default function ApplyPage() {
+  return (<RequireWallet message="Connect your wallet to apply"><ApplyPageInner /></RequireWallet>);
 }
