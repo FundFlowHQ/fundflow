@@ -416,7 +416,8 @@ Built on Stellar and Soroban smart contracts.
 - **In-app notification center** — bell in the navbar; backend feed at
   `GET /notifications/feed/:address` (mark read via `POST .../read`),
   fed by application/vote/distribution events, comments, and
-  contributions. Address-keyed; no wallet-signature auth yet.
+  contributions. Address-keyed and protected by wallet-signature
+  auth — only the owning wallet can read or mark its feed.
 - **Admin / moderation** — `/admin` reviews user flags and hides pools or
   applications from listings. UI-level only (on-chain data is untouched).
   Actions require the wallet matching backend `ADMIN_ADDRESS`; set
@@ -463,3 +464,29 @@ Built on Stellar and Soroban smart contracts.
 - **Deadline calendar export** — pool pages offer "Add deadline to
   Google Calendar" and a downloadable `.ics`, built from the real
   on-chain deadline.
+
+## Soft gating + wallet-signature auth
+
+Browsing stays public: home, pools, pool details, leaderboard,
+activity, contributor profiles, info pages and embeds need no wallet.
+Actions and personal pages are gated — create pool, apply, dashboard,
+settings and admin show a uniform "Connect your wallet to continue"
+modal (Freighter or xBull) and return you to where you were headed.
+
+Connecting is also authentication (issue #74): the backend issues a
+single-use, 5-minute challenge, the wallet signs it (Freighter uses
+SEP-53 message signing), and the backend verifies the signature and
+returns a 24-hour session token signed with `AUTH_SECRET`. Protected
+writes (profiles, comments, contributions, pledges, impact updates,
+retro nominations, splits, flags, notification feed/preferences,
+escrow actions) take the actor address from the verified token, not
+from the request body, so one wallet cannot impersonate another.
+Moderation actions additionally require the token address to match
+backend `ADMIN_ADDRESS`. Transaction-building endpoints still return
+unsigned XDRs that only the role wallet can sign. Disconnecting
+clears the session token.
+
+Limit: xBull's injected SDK does not document `signMessage`, so xBull
+signature auth is feature-detected and not yet live-verified; if the
+extension cannot produce a SEP-53-verifiable signature the backend
+rejects it and the UI says so. Freighter is the verified auth path.

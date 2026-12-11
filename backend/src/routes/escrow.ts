@@ -6,6 +6,7 @@ import {
   TrustlessWorkNotConfigured,
   TrustlessWorkUpstreamError,
 } from '../services/trustlessWork';
+import { requireAuth } from '../services/auth';
 
 const router = Router();
 
@@ -49,7 +50,7 @@ router.get('/status', (_req: Request, res: Response) => {
 
 // POST /escrow/milestone — build unsigned deploy XDR for a
 // single-release milestone escrow paying `receiver` on approval.
-router.post('/milestone', async (req: Request, res: Response) => {
+router.post('/milestone', requireAuth, async (req: Request, res: Response) => {
   const {
     signer,
     receiver,
@@ -102,7 +103,7 @@ router.post('/milestone', async (req: Request, res: Response) => {
 });
 
 // POST /escrow/fund — unsigned XDR to fund a deployed escrow.
-router.post('/fund', async (req: Request, res: Response) => {
+router.post('/fund', requireAuth, async (req: Request, res: Response) => {
   const { contractId, signer, amount } = req.body ?? {};
   if (!CONTRACT_ID.test(contractId ?? '')) {
     return badRequest(res, 'contractId must be a Stellar C... address');
@@ -122,7 +123,7 @@ router.post('/fund', async (req: Request, res: Response) => {
 
 // POST /escrow/milestone-status — applicant marks a milestone complete
 // with evidence (unsigned XDR, signed by the service provider).
-router.post('/milestone-status', async (req: Request, res: Response) => {
+router.post('/milestone-status', requireAuth, async (req: Request, res: Response) => {
   const { contractId, milestoneIndex, newEvidence, serviceProvider } =
     req.body ?? {};
   if (!CONTRACT_ID.test(contractId ?? '')) {
@@ -143,7 +144,7 @@ router.post('/milestone-status', async (req: Request, res: Response) => {
 
 // POST /escrow/approve — creator approves a completed milestone
 // (unsigned XDR, signed by the approver).
-router.post('/approve', async (req: Request, res: Response) => {
+router.post('/approve', requireAuth, async (req: Request, res: Response) => {
   const { contractId, milestoneIndex, approver } = req.body ?? {};
   if (!CONTRACT_ID.test(contractId ?? '')) {
     return badRequest(res, 'contractId must be a Stellar C... address');
@@ -160,7 +161,7 @@ router.post('/approve', async (req: Request, res: Response) => {
 
 // POST /escrow/release — release escrow funds to the receiver after
 // approval (unsigned XDR, signed by the release signer).
-router.post('/release', async (req: Request, res: Response) => {
+router.post('/release', requireAuth, async (req: Request, res: Response) => {
   const { contractId, releaseSigner } = req.body ?? {};
   if (!CONTRACT_ID.test(contractId ?? '')) {
     return badRequest(res, 'contractId must be a Stellar C... address');
@@ -175,7 +176,7 @@ router.post('/release', async (req: Request, res: Response) => {
 });
 
 // POST /escrow/send — submit a Freighter-signed XDR via Trustless Work.
-router.post('/send', async (req: Request, res: Response) => {
+router.post('/send', requireAuth, async (req: Request, res: Response) => {
   const { signedXdr } = req.body ?? {};
   if (!signedXdr || typeof signedXdr !== 'string') {
     return badRequest(res, 'signedXdr is required');

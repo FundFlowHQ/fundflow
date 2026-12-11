@@ -4,6 +4,21 @@ import { API_URL } from '@/lib/site';
 
 const api = axios.create({ baseURL: API_URL });
 
+// Attach wallet-signature session token when present (issue #74).
+api.interceptors.request.use((config) => {
+  try {
+    const s = JSON.parse(window.localStorage.getItem('fundflow-auth') || 'null');
+    if (s?.token && new Date(s.expiresAt).getTime() > Date.now())
+      config.headers.Authorization = `Bearer ${s.token}`;
+  } catch { /* no session yet */ }
+  return config;
+});
+/** Gate + sign before a protected write; throws if user cancels. */
+async function authed(): Promise<void> {
+  const { requireWallet } = await import('@/lib/gate');
+  if (!(await requireWallet())) throw new Error('Wallet connection required');
+}
+
 export async function getPools(): Promise<GrantPool[]> {
   try {
     const { data } = await api.get('/pools');
@@ -109,7 +124,7 @@ export async function notifyGrantEvent(
   type: GrantEventType,
   ids: { poolId?: number; appId?: number }
 ): Promise<void> {
-  try {
+  try { await authed();
     await api.post('/notifications/event', { type, ...ids });
   } catch {
     // Notifications are optional and env-gated on the backend.
@@ -121,7 +136,7 @@ export async function saveEmailPreference(
   address: string,
   email: string
 ): Promise<{ saved: boolean; configured: boolean } | null> {
-  try {
+  try { await authed();
     const { data } = await api.post('/notifications/preferences', { address, email });
     return data;
   } catch {
@@ -196,6 +211,7 @@ export async function createMilestoneEscrow(payload: {
   engagementId: string;
 }): Promise<MilestoneEscrowResult | null> {
   try {
+    await authed();
     const { data } = await api.post('/escrow/milestone', payload);
     return data;
   } catch (e: any) {
@@ -208,6 +224,7 @@ export async function sendEscrowTransaction(
   signedXdr: string
 ): Promise<MilestoneEscrowResult | null> {
   try {
+    await authed();
     const { data } = await api.post('/escrow/send', { signedXdr });
     return data;
   } catch (e: any) {
@@ -258,7 +275,7 @@ export async function saveProfile(payload: {
   github: string;
   bio: string;
 }): Promise<ContributorProfile | null> {
-  try {
+  try { await authed();
     const { data } = await api.post('/community/profiles', payload);
     return data;
   } catch {
@@ -280,7 +297,7 @@ export async function postComment(
   author: string,
   body: string
 ): Promise<ApplicationComment | null> {
-  try {
+  try { await authed();
     const { data } = await api.post(`/community/comments/${appId}`, { author, body });
     return data;
   } catch {
@@ -309,7 +326,7 @@ export async function buildContribution(poolId:number, donor:string, amountXlm:n
   try { const {data}=await api.post(`/funding/pools/${poolId}/contribute`,{donor,amountXlm}); return data?.xdr?data:null; } catch { return null; }
 }
 export async function recordContribution(payload:{poolId:number;donor:string;amountXlm:number;txHash?:string}): Promise<Contribution|null> {
-  try { const {data}=await api.post('/funding/contributions',payload); return data; } catch { return null; }
+  try { await authed(); const {data}=await api.post('/funding/contributions',payload); return data; } catch { return null; }
 }
 export async function getContributions(poolId?:number): Promise<Contribution[]> {
   try { const {data}=await api.get('/funding/contributions',{params:poolId?{poolId}:undefined}); return Array.isArray(data)?data:[]; } catch { return []; }
@@ -318,36 +335,36 @@ export async function getPledges(poolId:number): Promise<Pledge[]> {
   try { const {data}=await api.get('/funding/pledges',{params:{poolId}}); return Array.isArray(data)?data:[]; } catch { return []; }
 }
 export async function addPledge(payload:{poolId:number;supporter:string;amountXlm:number;cadence:string;note?:string}): Promise<Pledge|null> {
-  try { const {data}=await api.post('/funding/pledges',payload); return data; } catch { return null; }
+  try { await authed(); const {data}=await api.post('/funding/pledges',payload); return data; } catch { return null; }
 }
 export async function getImpactUpdates(appId:number): Promise<ImpactUpdate[]> {
   try { const {data}=await api.get(`/funding/impact/${appId}`); return Array.isArray(data)?data:[]; } catch { return []; }
 }
 export async function postImpactUpdate(appId:number, author:string, title:string, body:string): Promise<ImpactUpdate|null> {
-  try { const {data}=await api.post(`/funding/impact/${appId}`,{author,title,body}); return data; } catch { return null; }
+  try { await authed(); const {data}=await api.post(`/funding/impact/${appId}`,{author,title,body}); return data; } catch { return null; }
 }
 export async function getRetroNominations(): Promise<RetroNomination[]> {
   try { const {data}=await api.get('/funding/retro'); return Array.isArray(data)?data:[]; } catch { return []; }
 }
 export async function addRetroNomination(payload:{nominator:string;title:string;description:string;link?:string;beneficiary:string}): Promise<RetroNomination|null> {
-  try { const {data}=await api.post('/funding/retro',payload); return data; } catch { return null; }
+  try { await authed(); const {data}=await api.post('/funding/retro',payload); return data; } catch { return null; }
 }
 export async function getSplits(poolId:number): Promise<SplitConfig|null> {
   try { const {data}=await api.get(`/funding/pools/${poolId}/splits`); return data; } catch { return null; }
 }
 export async function saveSplits(poolId:number, owner:string, entries:{address:string;label:string;percent:number}[]): Promise<SplitConfig|null> {
-  try { const {data}=await api.post(`/funding/pools/${poolId}/splits`,{owner,entries}); return data; } catch { return null; }
+  try { await authed(); const {data}=await api.post(`/funding/pools/${poolId}/splits`,{owner,entries}); return data; } catch { return null; }
 }
 
 // --- In-app notifications, moderation, passkey status ---
 export interface InAppNotification { id:number; address:string; type:string; title:string; body:string; link:string|null; read:boolean; createdAt:string }
 export async function getInAppNotifications(address:string): Promise<{items:InAppNotification[];unread:number}|null> {
-  try { const {data}=await api.get(`/notifications/feed/${address}`); return data; } catch { return null; }
+  try { await authed(); const {data}=await api.get(`/notifications/feed/${address}`); return data; } catch { return null; }
 }
 /** Returns true only when the backend confirmed the read, so the UI
  *  does not clear the unread badge on a failed request. */
 export async function markNotificationsRead(address:string): Promise<boolean> {
-  try { await api.post(`/notifications/feed/${address}/read`); return true; } catch { return false; }
+  try { await authed(); await api.post(`/notifications/feed/${address}/read`); return true; } catch { return false; }
 }
 export interface ModerationFlag { id:number; kind:'pool'|'application'; targetId:number; reporter:string; reason:string; resolved:boolean; createdAt:string }
 export interface ModerationState { hiddenPools:number[]; hiddenApplications:number[]; flags:ModerationFlag[]; adminConfigured:boolean }
@@ -355,10 +372,10 @@ export async function getModeration(): Promise<ModerationState|null> {
   try { const {data}=await api.get('/moderation'); return data; } catch { return null; }
 }
 export async function flagItem(payload:{kind:'pool'|'application';targetId:number;reporter:string;reason:string}): Promise<boolean> {
-  try { await api.post('/moderation/flag',payload); return true; } catch { return false; }
+  try { await authed(); await api.post('/moderation/flag',payload); return true; } catch { return false; }
 }
 export async function moderationAction(payload:{admin:string;kind:'pool'|'application';targetId:number;action:'hide'|'unhide'|'resolve'}): Promise<ModerationState|null> {
-  try { const {data}=await api.post('/moderation/action',payload); return data; } catch { return null; }
+  try { await authed(); const {data}=await api.post('/moderation/action',payload); return data; } catch { return null; }
 }
 export interface PasskeyStatus { provider:string; active:boolean; relayerConfigured:boolean; wasmConfigured:boolean; blockers:string[] }
 export async function getPasskeyStatus(): Promise<PasskeyStatus|null> {

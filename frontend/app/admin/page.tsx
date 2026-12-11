@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import RequireWallet from '@/components/RequireWallet';
 import Link from 'next/link';
 import { useWallet } from '@/lib/wallet';
 import { getPools, getModeration, moderationAction, ModerationState } from '@/lib/api';
@@ -11,7 +12,7 @@ import { GrantPool } from '@/types';
  * untouched. Actions are accepted by the backend only from the wallet
  * matching ADMIN_ADDRESS (soft gate — no signature auth yet).
  */
-export default function AdminPage() {
+function AdminPageInner() {
   const { address, isConnected, connect } = useWallet();
   const [pools, setPools] = useState<GrantPool[]>([]);
   const [mod, setMod] = useState<ModerationState | null>(null);
@@ -91,4 +92,8 @@ export default function AdminPage() {
       </ul>
     </div>
   );
+}
+
+export default function AdminPage() {
+  return (<RequireWallet message="Connect the admin wallet to continue"><AdminPageInner /></RequireWallet>);
 }

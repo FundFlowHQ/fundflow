@@ -8,6 +8,7 @@ import {
 } from '../services/community';
 import { getApplication } from '../services/stellar';
 import { addNotification } from '../services/inAppNotifications';
+import { requireAuth, actor } from '../services/auth';
 
 const router = Router();
 
@@ -27,8 +28,8 @@ router.get('/profiles/:address', (req: Request, res: Response) => {
 });
 
 // POST /community/profiles — create/update a profile for a wallet address
-router.post('/profiles', (req: Request, res: Response) => {
-  const result = saveProfile(req.body ?? {});
+router.post('/profiles', requireAuth, (req: Request, res: Response) => {
+  const result = saveProfile({ ...(req.body ?? {}), address: actor(req) });
   if ('error' in result) return res.status(400).json({ error: result.error });
   res.json(result.profile);
 });
@@ -39,16 +40,16 @@ router.get('/comments/:appId', (req: Request, res: Response) => {
 });
 
 // POST /community/comments/:appId — add a comment { author, body }
-router.post('/comments/:appId', async (req: Request, res: Response) => {
+router.post('/comments/:appId', requireAuth, async (req: Request, res: Response) => {
   const result = addComment({
     appId: Number(req.params.appId),
-    author: req.body?.author,
+    author: actor(req),
     body: req.body?.body,
   });
   if ('error' in result) return res.status(400).json({ error: result.error });
   try {
     const app: any = await getApplication(Number(req.params.appId));
-    if (app?.applicant && app.applicant !== req.body?.author) {
+    if (app?.applicant && app.applicant !== actor(req)) {
       addNotification({ address: app.applicant, type: 'comment',
         title: 'New comment on your application',
         body: result.comment.body.slice(0, 200),
