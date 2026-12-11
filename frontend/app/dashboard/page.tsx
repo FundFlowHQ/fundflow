@@ -177,7 +177,7 @@ export default function DashboardPage() {
                 <div>
                   <p className="font-medium text-gray-900 dark:text-gray-50">{pool.name}</p>
                   <p className="text-sm text-gray-400 font-mono mt-0.5">
-                    {(pool.remaining_amount / 10_000_000).toFixed(0)} XLM remaining
+                    {(Number(pool.remaining_amount) / 10_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })} XLM remaining
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
