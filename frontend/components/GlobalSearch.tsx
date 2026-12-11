@@ -77,6 +77,19 @@ export default function GlobalSearch({ onNavigate, widthClass = 'w-full sm:w-56'
           setOpen(true);
           ensureLoaded();
         }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape') return;
+          // First Escape closes the dropdown and keeps the query; a second
+          // one clears it. preventDefault stops the browser's own clearing
+          // of a search input on Escape.
+          if (showResults) {
+            e.preventDefault();
+            setOpen(false);
+          } else if (query) {
+            e.preventDefault();
+            setQuery('');
+          }
+        }}
         placeholder="Search pools, contributors…"
         aria-label="Search pools and contributors"
         className="w-full px-3 py-2 min-h-[40px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-sm text-gray-900 dark:text-gray-100 outline-none focus:border-blue-400 transition-colors"
