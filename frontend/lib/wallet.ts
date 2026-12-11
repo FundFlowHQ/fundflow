@@ -99,6 +99,43 @@ function errorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/**
+ * Turn a wallet signing error into a message a user can act on.
+ * Wallets return { error } for everything from the user closing the
+ * approval popup to a network/account mismatch; collapsing all of
+ * those into "cancelled or failed" makes real failures undebuggable
+ * (a tester hit exactly that on create-pool). Classify the common
+ * cases and otherwise surface the wallet's own message verbatim.
+ */
+export function describeSignError(error: unknown): string {
+  const raw = errorMessage(error, '');
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes('declin') ||
+    lower.includes('reject') ||
+    lower.includes('cancel') ||
+    lower.includes('denied') ||
+    lower.includes('user closed')
+  ) {
+    return 'Signing was declined in your wallet — no transaction was sent. Click Create pool again and approve the request in Freighter to continue.';
+  }
+  if (lower.includes('network') || lower.includes('passphrase')) {
+    return `Your wallet is on a different network than this app. Switch Freighter to Testnet, then try again.${raw ? ` (Wallet said: ${raw})` : ''}`;
+  }
+  if (
+    lower.includes('account') ||
+    lower.includes('address') ||
+    lower.includes('signer') ||
+    lower.includes('public key')
+  ) {
+    return `The account selected in your wallet does not match the connected address. Select the connected account in Freighter (or disconnect and reconnect), then try again.${raw ? ` (Wallet said: ${raw})` : ''}`;
+  }
+  if (raw) {
+    return `Transaction signing failed: ${raw}. Check Freighter is unlocked, on Testnet, and showing the connected account, then try again.`;
+  }
+  return 'Transaction signing failed for an unknown reason. Check Freighter is unlocked, on Testnet, and showing the connected account, then try again.';
+}
+
 async function connectFreighter(): Promise<string> {
   const connected = await isConnected();
   if (connected.error || !connected.isConnected) {

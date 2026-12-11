@@ -9,6 +9,12 @@ export function getContractId() {
 
 export const NETWORK_PASSPHRASE = StellarSdk.Networks.TESTNET;
 
+// User-signed transactions must stay valid long enough for a human to
+// read and approve the wallet popup. 30s expired while testers were
+// still deciding in Freighter; 5 minutes is ample without leaving a
+// stale sequence number valid for long.
+const SIGNING_TIMEOUT_SECONDS = 300;
+
 // Tokens a pool can be funded with (Stellar testnet).
 export const SUPPORTED_TOKENS = ['XLM', 'USDC'] as const;
 export type SupportedToken = (typeof SUPPORTED_TOKENS)[number];
@@ -109,7 +115,7 @@ export async function buildCreatePoolTransaction(params: {
         StellarSdk.nativeToScVal(params.deadline, { type: 'u64' })
       )
     )
-    .setTimeout(30)
+    .setTimeout(SIGNING_TIMEOUT_SECONDS)
     .build();
 
   const prepared = await server.prepareTransaction(tx);
@@ -135,7 +141,7 @@ export async function buildWithdrawTransaction(params: {
         StellarSdk.nativeToScVal(params.poolId, { type: 'u64' })
       )
     )
-    .setTimeout(30)
+    .setTimeout(SIGNING_TIMEOUT_SECONDS)
     .build();
 
   const prepared = await server.prepareTransaction(tx);
@@ -263,7 +269,7 @@ async function buildContractTransaction(params: {
     networkPassphrase: NETWORK_PASSPHRASE,
   })
     .addOperation(contract.call(params.method, ...params.args))
-    .setTimeout(30)
+    .setTimeout(SIGNING_TIMEOUT_SECONDS)
     .build();
   const prepared = await server.prepareTransaction(tx);
   return prepared.toXDR();
@@ -329,7 +335,7 @@ export async function buildContributeTransaction(params: {
       amount: params.amountXlm.toFixed(7),
     }))
     .addMemo(StellarSdk.Memo.text(`FundFlow pool #${params.poolId}`.slice(0, 28)))
-    .setTimeout(60)
+    .setTimeout(SIGNING_TIMEOUT_SECONDS)
     .build();
   return tx.toXDR();
 }
