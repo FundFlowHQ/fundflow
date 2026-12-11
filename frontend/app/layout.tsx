@@ -47,7 +47,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('fundflow-theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}else{document.documentElement.classList.add('light');}}catch(e){}})();`,
+            __html: `(function(){try{var darkThemes=['dark','ocean','forest','royal'];var lightThemes=['light','sunset','rose'];var t=localStorage.getItem('fundflow-theme');if(darkThemes.indexOf(t)===-1&&lightThemes.indexOf(t)===-1){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;document.documentElement.classList.add(darkThemes.indexOf(t)>-1?'dark':'light');}catch(e){}})();`,
           }}
         />
       </head>

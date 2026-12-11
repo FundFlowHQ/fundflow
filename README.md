@@ -79,6 +79,9 @@ After a pool's deadline passes, the pool creator can withdraw any remaining bala
 **Freighter wallet integration**
 Connect your Stellar wallet via the Freighter browser extension. All transactions are signed locally and submitted to the Stellar network.
 
+**Settings menu & themes**
+The navbar settings (gear) menu shows your profile (wallet, contributor profile and account settings links), a seven-theme picker — Bright, Dark, Ocean, Forest, Sunset, Royal and Rose, persisted in the browser — and Log out, which disconnects the wallet, ends the session and returns to the login page. Themes are also selectable on the Settings page.
+
 ## Architecture
 
 ```

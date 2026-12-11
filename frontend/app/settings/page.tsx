@@ -13,41 +13,39 @@ import {
 } from '@/lib/watchlist';
 import CopyAddress from '@/components/CopyAddress';
 
-type Theme = 'light' | 'dark';
-
-function applyTheme(theme: Theme) {
-  document.documentElement.classList.toggle('dark', theme === 'dark');
-  document.documentElement.classList.toggle('light', theme === 'light');
-  window.localStorage.setItem('fundflow-theme', theme);
-}
+import {
+  THEMES,
+  THEME_EVENT,
+  applyTheme,
+  getInitialTheme,
+  type ThemeId,
+} from '@/lib/theme';
 
 const cardClasses = 'p-5 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950';
 const headingClasses = 'text-sm font-mono text-gray-400 uppercase tracking-widest mb-3';
 
 function SettingsPageInner() {
   const { address, walletType, isConnected, connect } = useWallet();
-  const [theme, setTheme] = useState<Theme | null>(null);
+  const [theme, setTheme] = useState<ThemeId | null>(null);
   const [email, setEmail] = useState('');
   const [emailStatus, setEmailStatus] = useState<string | null>(null);
   const [watchCount, setWatchCount] = useState(0);
   const [recentCount, setRecentCount] = useState(0);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem('fundflow-theme');
-    setTheme(
-      saved === 'dark' || saved === 'light'
-        ? saved
-        : window.matchMedia('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light'
-    );
+    setTheme(getInitialTheme());
+    const onTheme = (e: Event) => setTheme((e as CustomEvent<ThemeId>).detail);
+    window.addEventListener(THEME_EVENT, onTheme);
     const syncCounts = () => {
       setWatchCount(getWatchlist().length);
       setRecentCount(getRecentlyViewed().length);
     };
     syncCounts();
     window.addEventListener(WATCHLIST_EVENT, syncCounts);
-    return () => window.removeEventListener(WATCHLIST_EVENT, syncCounts);
+    return () => {
+      window.removeEventListener(WATCHLIST_EVENT, syncCounts);
+      window.removeEventListener(THEME_EVENT, onTheme);
+    };
   }, []);
 
   async function handleSaveEmail() {
@@ -68,22 +66,31 @@ function SettingsPageInner() {
       <div className="flex flex-col gap-4">
         <section className={cardClasses}>
           <h2 className={headingClasses}>Appearance</h2>
-          <div className="flex gap-3">
-            {(['light', 'dark'] as Theme[]).map((t) => (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Colour theme">
+            {THEMES.map((t) => (
               <button
-                key={t}
+                key={t.id}
+                role="radio"
+                aria-checked={theme === t.id}
                 onClick={() => {
-                  setTheme(t);
-                  applyTheme(t);
+                  setTheme(t.id);
+                  applyTheme(t.id);
                 }}
-                aria-pressed={theme === t}
-                className={`px-4 py-2.5 min-h-[44px] rounded-xl border text-sm capitalize transition-colors ${
-                  theme === t
-                    ? 'bg-blue-600 text-white border-blue-600'
+                className={`flex items-center gap-2 px-3 py-2.5 min-h-[44px] rounded-xl border text-sm text-left transition-colors ${
+                  theme === t.id
+                    ? 'border-blue-600 ring-1 ring-blue-600'
                     : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900'
                 }`}
               >
-                {t} mode
+                <span className="flex shrink-0" aria-hidden="true">
+                  {t.swatch.map((c) => (
+                    <span key={c} className="w-3.5 h-3.5 rounded-full border border-black/10 -ml-1 first:ml-0" style={{ backgroundColor: c }} />
+                  ))}
+                </span>
+                <span>
+                  <span className="block font-medium leading-tight">{t.label}</span>
+                  <span className="block text-[11px] text-gray-500 leading-tight">{t.description}</span>
+                </span>
               </button>
             ))}
           </div>
