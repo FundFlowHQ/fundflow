@@ -8,6 +8,7 @@ import { StellarLink } from '@/components/StellarLink';
 import ThemeToggle from '@/components/ThemeToggle';
 import GlobalSearch from '@/components/GlobalSearch';
 import NotificationBell from '@/components/NotificationBell';
+import SettingsMenu from '@/components/SettingsMenu';
 
 export default function Navbar() {
   const { address, walletType, isConnected, isConnecting, connect, disconnect, error: walletError } = useWallet();
@@ -73,6 +74,9 @@ export default function Navbar() {
           </div>
           <NotificationBell />
           <ThemeToggle />
+          <div className="hidden lg:block">
+            <SettingsMenu />
+          </div>
           {/* Wallet connection status indicator */}
           <div className="relative group flex items-center justify-center w-3 h-3">
             {isConnecting && (
@@ -236,6 +240,7 @@ export default function Navbar() {
             <div className="px-1 py-1">
               <GlobalSearch onNavigate={() => setMenuOpen(false)} />
             </div>
+            <SettingsMenu inline onNavigate={() => setMenuOpen(false)} />
             <div className="border-t border-gray-100 dark:border-gray-800 my-1" />
             {isConnected ? (
               <>
@@ -249,12 +254,6 @@ export default function Navbar() {
                     </span>
                   )}
                 </div>
-                <button
-                  onClick={() => { disconnect(); setMenuOpen(false); }}
-                  className="w-full text-sm text-left px-3 py-2.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
-                >
-                  Disconnect
-                </button>
               </>
             ) : (
               <div className="flex flex-col gap-2">

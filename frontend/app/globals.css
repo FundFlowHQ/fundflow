@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
-/* Class-based dark mode so the navbar toggle can override the system theme. */
+/* Class-based dark mode so the navbar toggle can override the system theme.
+   Dark-based colour themes (ocean/forest/royal) also carry .dark and
+   light-based ones (sunset/rose) carry .light, so existing dark: variants
+   keep working under all seven themes. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -31,6 +34,18 @@
   --background: #ffffff;
   --foreground: #171717;
 }
+
+/*
+ * Colour themes. Components use Tailwind gray/blue utilities, which resolve
+ * through --color-gray-* / --color-blue-* variables; remapping those per
+ * theme recolours backgrounds, surfaces, borders, text and accents on every
+ * page. Gray scales keep light-to-dark ordering to preserve contrast.
+ */
+:root[data-theme='ocean']{--background:#04121f;--foreground:#e0f2fe;--color-gray-50:#f0f9ff;--color-gray-100:#e0f2fe;--color-gray-200:#bae6fd;--color-gray-300:#7dd3fc;--color-gray-400:#7aa7c7;--color-gray-500:#5b87a8;--color-gray-600:#3d6484;--color-gray-700:#234a66;--color-gray-800:#12344d;--color-gray-900:#0b2a42;--color-gray-950:#04121f;--color-blue-400:#7dd3fc;--color-blue-500:#38bdf8;--color-blue-600:#0284c7;--color-blue-700:#0369a1}
+:root[data-theme='forest']{--background:#061510;--foreground:#ecfdf5;--color-gray-50:#ecfdf5;--color-gray-100:#d1fae5;--color-gray-200:#a7f3d0;--color-gray-300:#6ee7b7;--color-gray-400:#7fb59b;--color-gray-500:#5d9177;--color-gray-600:#40705a;--color-gray-700:#2a5240;--color-gray-800:#1a3d2d;--color-gray-900:#123527;--color-gray-950:#061510;--color-blue-400:#6ee7b7;--color-blue-500:#34d399;--color-blue-600:#059669;--color-blue-700:#047857}
+:root[data-theme='royal']{--background:#150826;--foreground:#f5f3ff;--color-gray-50:#f5f3ff;--color-gray-100:#ede9fe;--color-gray-200:#ddd6fe;--color-gray-300:#c4b5fd;--color-gray-400:#a78bca;--color-gray-500:#8b6fb8;--color-gray-600:#6d4f9e;--color-gray-700:#52357f;--color-gray-800:#3b1d63;--color-gray-900:#2e1065;--color-gray-950:#150826;--color-blue-400:#c4b5fd;--color-blue-500:#a78bfa;--color-blue-600:#7c3aed;--color-blue-700:#6d28d9}
+:root[data-theme='sunset']{--background:#fff7ed;--foreground:#431407;--color-gray-50:#fff7ed;--color-gray-100:#ffedd5;--color-gray-200:#fed7aa;--color-gray-300:#fdba74;--color-gray-400:#b07a52;--color-gray-500:#96603c;--color-gray-600:#7c4a2d;--color-gray-700:#5f3820;--color-gray-800:#472816;--color-gray-900:#331a0d;--color-gray-950:#1f0f06;--color-blue-400:#fb923c;--color-blue-500:#f97316;--color-blue-600:#ea580c;--color-blue-700:#c2410c}
+:root[data-theme='rose']{--background:#fff1f2;--foreground:#4c0519;--color-gray-50:#fff1f2;--color-gray-100:#ffe4e6;--color-gray-200:#fecdd3;--color-gray-300:#fda4af;--color-gray-400:#b06a78;--color-gray-500:#96505f;--color-gray-600:#7a3c4b;--color-gray-700:#5d2b38;--color-gray-800:#451e29;--color-gray-900:#33141d;--color-gray-950:#1f0a10;--color-blue-400:#fb7185;--color-blue-500:#f43f5e;--color-blue-600:#e11d48;--color-blue-700:#be123c}
 
 body {
   background: var(--background);
