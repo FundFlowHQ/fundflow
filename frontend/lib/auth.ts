@@ -20,6 +20,18 @@ export function authTokenFor(address: string | null): string | null {
   const s = storedAuth();
   return s && address && s.address === address ? s.token : null;
 }
+/** True when a non-expired session token exists for exactly this
+ *  address + wallet type. Used by the login gate: a connected
+ *  wallet without a valid session is sent to /login to re-sign. */
+export function hasValidAuth(
+  address: string | null,
+  walletType: WalletType
+): boolean {
+  const s = storedAuth();
+  return Boolean(
+    s && address && s.address === address && s.walletType === walletType
+  );
+}
 /** Ensure a valid session for the connected wallet, prompting a
  *  signature only when needed. Throws with a user-readable message. */
 export async function ensureAuth(): Promise<string> {

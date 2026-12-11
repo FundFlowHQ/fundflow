@@ -1,19 +1,72 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import ConnectWalletModal from '@/components/ConnectWalletModal';
+import { useWallet } from '@/lib/wallet';
+import { hasValidAuth } from '@/lib/auth';
+import { isGateExemptPath } from '@/lib/returnTo';
 
 /**
- * Site chrome wrapper. Embed routes render bare (no navbar/footer,
- * no page-width container) so the pool card fits inside an iframe
- * on another website.
+ * Site chrome + wallet login gate.
+ *
+ * FundFlow is login-first: anyone opening a FundFlow link sees the
+ * /login page and connects their wallet (connect + sign-in
+ * signature) before entering the app. After login they are returned
+ * to the page they originally opened and can navigate the whole app.
+ *
+ * Exempt: /login itself (no loops) and /embed/* (pool iframes on
+ * other websites). OG image routes, sitemap.xml, robots.txt and API
+ * routes are not pages, so they are unaffected — shared links still
+ * render server-side metadata/previews for crawlers, and humans are
+ * sent through login with returnTo preserved.
+ *
+ * Returning users with a persisted wallet + valid session token are
+ * restored silently: while restore is still settling we show a
+ * neutral checking state (no login flash, no app-content flash).
+ * Explicit disconnect clears the session, so the gate sends the
+ * user back to /login.
  */
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { address, walletType, isConnected, restoreChecked } = useWallet();
+
+  const exempt = isGateExemptPath(pathname);
+  const signedIn = Boolean(
+    isConnected && address && hasValidAuth(address, walletType)
+  );
+
+  useEffect(() => {
+    if (exempt || !restoreChecked || signedIn) return;
+    const search =
+      typeof window !== 'undefined' ? window.location.search : '';
+    const returnTo = `${pathname ?? '/'}${search}`;
+    router.replace(`/login?returnTo=${encodeURIComponent(returnTo)}`);
+  }, [exempt, restoreChecked, signedIn, pathname, router]);
+
   if (pathname?.startsWith('/embed')) {
     return <main className="p-2">{children}</main>;
+  }
+  if (pathname === '/login' || pathname?.startsWith('/login/')) {
+    // Bare login page: no navbar/footer until signed in.
+    return <main>{children}</main>;
+  }
+  if (!signedIn) {
+    // Checking the persisted session, or redirecting to /login.
+    // Never render app content before login.
+    return (
+      <main className="min-h-screen flex flex-col items-center justify-center gap-3 px-4 text-center">
+        <div className="font-semibold text-xl tracking-tight">◈ FundFlow</div>
+        <p className="text-sm text-gray-500">
+          {restoreChecked
+            ? 'Taking you to sign in…'
+            : 'Checking wallet session…'}
+        </p>
+      </main>
+    );
   }
   return (
     <>

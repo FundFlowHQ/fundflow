@@ -465,13 +465,19 @@ Built on Stellar and Soroban smart contracts.
   Google Calendar" and a downloadable `.ics`, built from the real
   on-chain deadline.
 
-## Soft gating + wallet-signature auth
+## Wallet login gate + signature auth
 
-Browsing stays public: home, pools, pool details, leaderboard,
-activity, contributor profiles, info pages and embeds need no wallet.
-Actions and personal pages are gated — create pool, apply, dashboard,
-settings and admin show a uniform "Connect your wallet to continue"
-modal (Freighter or xBull) and return you to where you were headed.
+FundFlow is login-first: opening any FundFlow link shows the
+`/login` page, where you connect your wallet (Freighter or xBull)
+and sign a one-time sign-in message before entering the app. After
+login you are returned to the page you originally opened (shared
+pool links included) and can navigate the whole app. Returning
+users with a persisted wallet and a valid session are restored
+silently; an expired session only needs a fresh signature.
+Disconnecting returns you to `/login`. Pool embeds (`/embed/*`)
+stay wallet-free so they can be iframed on other websites, and
+shared links still render server-side previews (OG images,
+sitemap, robots) for crawlers.
 
 Connecting is also authentication (issue #74): the backend issues a
 single-use, 5-minute challenge, the wallet signs it (Freighter uses
