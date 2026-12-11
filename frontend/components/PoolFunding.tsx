@@ -12,9 +12,8 @@ const inputCls = 'px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dar
 /**
  * Contribute + quadratic-matching estimate + recurring pledge +
  * dependency splits + donor badges for one pool.
- * Honest scope: the contract has no top-up entrypoint, so a
- * contribution is a real direct XLM payment to the pool creator
- * (signed in Freighter) — it does not raise the contract balance.
+ * Honest scope: Matching is an estimate from recorded contributions; no matching
+ * fund is held.
  * Matching is an estimate from recorded contributions; no matching
  * fund is held. Pledges are reminders, not automatic payments.
  * Splits are configuration only (no on-chain enforcement yet).

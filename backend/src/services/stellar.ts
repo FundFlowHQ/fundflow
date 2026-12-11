@@ -318,17 +318,23 @@ export async function buildDistributeTransaction(params: { appId: number; caller
 export async function buildContributeTransaction(params: {
   donor: string; recipient: string; amountXlm: number; poolId: number;
 }) {
+  const cid = getContractId();
+  const contract = new StellarSdk.Contract(cid);
   const account = await server.getAccount(params.donor);
+  const amountStroops = BigInt(Math.round(params.amountXlm * 10000000));
+
   const tx = new StellarSdk.TransactionBuilder(account, {
     fee: StellarSdk.BASE_FEE,
     networkPassphrase: NETWORK_PASSPHRASE,
   })
-    .addOperation(StellarSdk.Operation.payment({
-      destination: params.recipient,
-      asset: StellarSdk.Asset.native(),
-      amount: params.amountXlm.toFixed(7),
-    }))
-    .addMemo(StellarSdk.Memo.text(`FundFlow pool #${params.poolId}`.slice(0, 28)))
+    .addOperation(
+      contract.call(
+        'top_up',
+        StellarSdk.nativeToScVal(params.donor, { type: 'address' }),
+        StellarSdk.nativeToScVal(params.poolId, { type: 'u64' }),
+        StellarSdk.nativeToScVal(amountStroops, { type: 'i128' })
+      )
+    )
     .setTimeout(60)
     .build();
   return tx.toXDR();
