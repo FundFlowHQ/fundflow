@@ -37,7 +37,13 @@ registerStore('community', (snapshot) => {
     for (const p of s.profiles) if (p?.address) profiles.set(p.address, p);
   }
   if (Array.isArray(s?.comments)) {
+    // Merge by id: re-hydrating must never duplicate existing comments.
+    const seen = new Set(
+      Array.from(commentsByApp.values()).flat().map((c) => c.id)
+    );
     for (const c of s.comments) {
+      if (!c || seen.has(c.id)) continue;
+      seen.add(c.id);
       const list = commentsByApp.get(c.appId) ?? [];
       list.push(c);
       commentsByApp.set(c.appId, list);
@@ -109,7 +115,7 @@ export function addComment(input: {
   author: unknown;
   body: unknown;
 }): { comment: ApplicationComment } | { error: string } {
-  if (!Number.isFinite(input.appId) || input.appId <= 0) {
+  if (!Number.isInteger(input.appId) || input.appId <= 0) {
     return { error: 'Valid application id required' };
   }
   if (!isValidAddress(input.author)) {

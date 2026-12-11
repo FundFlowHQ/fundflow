@@ -75,9 +75,37 @@ export default function CreatePoolPage() {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
+  // Earliest selectable deadline: tomorrow (local). The deadline is
+  // sent as end-of-day local time so "tomorrow" is always in future.
+  const minDeadline = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  })();
+
+  function deadlineTimestamp(): number {
+    const [y, m, d] = form.deadline.split('-').map(Number);
+    if (!y || !m || !d) return NaN;
+    return Math.floor(new Date(y, m - 1, d, 23, 59, 59).getTime() / 1000);
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!address) return;
+    if (!form.name.trim() || !form.description.trim()) {
+      setError('Pool name and description are required.');
+      return;
+    }
+    if (!(Number(form.amount) > 0)) {
+      setError('Amount must be greater than zero.');
+      return;
+    }
+    if (!(deadlineTimestamp() > Math.floor(Date.now() / 1000))) {
+      setError('Deadline must be in the future. Pick tomorrow or later.');
+      return;
+    }
+    setError(null);
     setTxStatus('idle');
     setTxHash(null);
     setConfirmOpen(true);
@@ -91,10 +119,10 @@ export default function CreatePoolPage() {
 
     try {
       const result = await createPool({
-        name: form.name,
-        description: form.description,
-        amount: Number(form.amount) * 10_000_000,
-        deadline: Math.floor(new Date(form.deadline).getTime() / 1000),
+        name: form.name.trim(),
+        description: form.description.trim(),
+        amount: Math.round(Number(form.amount) * 10_000_000),
+        deadline: deadlineTimestamp(),
         creator: address,
       });
 
@@ -246,7 +274,8 @@ export default function CreatePoolPage() {
             value={form.amount}
             onChange={handleChange}
             required
-            min="1"
+            min="0.0000001"
+            step="0.0000001"
             placeholder="e.g. 1000"
             className="w-full px-4 py-3 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm outline-none focus:border-blue-400 transition-colors"
           />
@@ -259,6 +288,7 @@ export default function CreatePoolPage() {
           <input
             name="deadline"
             type="date"
+            min={minDeadline}
             value={form.deadline}
             onChange={handleChange}
             required

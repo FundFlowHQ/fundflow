@@ -14,7 +14,9 @@ const NETWORK_PASSPHRASE = StellarSdk.Networks.TESTNET;
 function ApplyForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const poolId = Number(searchParams.get('poolId'));
+  const rawPoolId = searchParams.get('poolId') ?? '';
+  const poolId = /^\d+$/.test(rawPoolId) ? Number(rawPoolId) : NaN;
+  const validPoolId = Number.isSafeInteger(poolId) && poolId > 0;
   const { address, isConnected, connect } = useWallet();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,53 +27,68 @@ function ApplyForm() {
   const [ipfsStatus, setIpfsStatus] = useState<string | null>(null);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
-  const draftRestored = useRef(false);
+  // Which draftKey has been restored; autosave is blocked until the
+  // restore for the CURRENT pool+wallet has run, so switching wallet
+  // or pool can never overwrite another draft with this form's state.
+  const restoredDraftKey = useRef<string | null>(null);
+  const autosaveTimer = useRef<number | null>(null);
 
   // Drafts are kept per pool + wallet in this browser only.
   const draftKey =
-    address && Number.isFinite(poolId) && poolId > 0
+    address && validPoolId
       ? `fundflow-apply-draft-${poolId}-${address}`
       : null;
 
-  // Restore a saved draft once the wallet is known.
+  // Restore the saved draft for this pool+wallet whenever the key
+  // changes (wallet switch, pool switch), resetting the form first.
   useEffect(() => {
-    if (!draftKey || draftRestored.current) return;
-    draftRestored.current = true;
+    if (!draftKey || restoredDraftKey.current === draftKey) return;
+    restoredDraftKey.current = draftKey;
+    setForm({ proposal: '', amount_requested: '' });
+    setDraftSavedAt(null);
     try {
       const saved = window.localStorage.getItem(draftKey);
-      if (saved) {
-        const parsed = JSON.parse(saved) as {
-          proposal?: string;
-          amount_requested?: string;
-          savedAt?: string;
-        };
-        setForm({
-          proposal: parsed.proposal ?? '',
-          amount_requested: parsed.amount_requested ?? '',
-        });
-        if (parsed.savedAt) setDraftSavedAt(parsed.savedAt);
-      }
+      if (!saved) return;
+      const parsed = JSON.parse(saved) as Record<string, unknown>;
+      const proposal = typeof parsed.proposal === 'string' ? parsed.proposal : '';
+      const amount =
+        typeof parsed.amount_requested === 'string'
+          ? parsed.amount_requested
+          : '';
+      const savedAt =
+        typeof parsed.savedAt === 'string' &&
+        !Number.isNaN(new Date(parsed.savedAt).getTime())
+          ? parsed.savedAt
+          : null;
+      setForm({ proposal, amount_requested: amount });
+      setDraftSavedAt(savedAt);
     } catch {
       // Corrupt draft: ignore and start fresh.
     }
   }, [draftKey]);
 
-  // Autosave as the applicant types (debounced).
+  // Autosave as the applicant types (debounced), only after the
+  // restore for this exact draftKey has run.
   useEffect(() => {
-    if (!draftKey || !draftRestored.current) return;
-    if (!form.proposal && !form.amount_requested) return;
+    if (!draftKey || restoredDraftKey.current !== draftKey) return;
+    const key = draftKey;
     const timer = window.setTimeout(() => {
       try {
+        if (!form.proposal && !form.amount_requested) {
+          // Emptying the form removes the draft instead of leaving a
+          // stale one to resurrect on the next visit.
+          window.localStorage.removeItem(key);
+          setDraftSavedAt(null);
+          return;
+        }
         const savedAt = new Date().toISOString();
-        window.localStorage.setItem(
-          draftKey,
-          JSON.stringify({ ...form, savedAt })
-        );
+        window.localStorage.setItem(key, JSON.stringify({ ...form, savedAt }));
         setDraftSavedAt(savedAt);
       } catch {
         // Storage full/blocked: drafting simply will not persist.
       }
     }, 600);
+    autosaveTimer.current = timer;
     return () => window.clearTimeout(timer);
   }, [draftKey, form]);
 
@@ -82,9 +99,14 @@ function ApplyForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!address) return;
-    if (!Number.isFinite(poolId) || poolId <= 0) {
+    if (!validPoolId) {
       setError('No pool selected. Open a pool and use its Apply button.');
       return;
+    }
+    // A pending autosave must not recreate the draft after submit.
+    if (autosaveTimer.current !== null) {
+      window.clearTimeout(autosaveTimer.current);
+      autosaveTimer.current = null;
     }
     setLoading(true);
     setError(null);
@@ -107,7 +129,7 @@ function ApplyForm() {
         pool_id: poolId,
         applicant: address,
         proposal: form.proposal,
-        amount_requested: Number(form.amount_requested) * 10_000_000,
+        amount_requested: Math.round(Number(form.amount_requested) * 10_000_000),
         ipfs_hash: ipfsHash || undefined,
       });
       if (!result?.xdr) {
@@ -150,7 +172,7 @@ function ApplyForm() {
     }
   }
 
-  if (!Number.isFinite(poolId) || poolId <= 0) {
+  if (!validPoolId) {
     return (
       <div className="text-center py-20">
         <p className="text-gray-500 mb-4">No pool selected for this application.</p>
@@ -239,7 +261,8 @@ function ApplyForm() {
             value={form.amount_requested}
             onChange={handleChange}
             required
-            min="1"
+            min="0.0000001"
+            step="0.0000001"
             placeholder="e.g. 500"
             className="w-full px-4 py-3 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm outline-none focus:border-blue-400 transition-colors"
           />

@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import AppChrome from '@/components/AppChrome';
 import Providers from '@/components/Providers';
 import { SITE_URL } from '@/lib/site';
 
@@ -20,18 +19,20 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   applicationName: 'FundFlow',
   keywords: ['Stellar', 'Soroban', 'grants', 'grant pools', 'open source funding'],
-  alternates: { canonical: '/' },
+  // No root canonical/og:url here: child routes would inherit '/'
+  // and the homepage URL. Pages that need a canonical set their own.
   openGraph: {
     title: 'FundFlow — Decentralized Grant Management on Stellar',
     description: SITE_DESCRIPTION,
-    url: SITE_URL,
     siteName: 'FundFlow',
     type: 'website',
+    images: [{ url: '/opengraph-image', width: 1200, height: 630 }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'FundFlow — Decentralized Grant Management on Stellar',
     description: SITE_DESCRIPTION,
+    images: ['/opengraph-image'],
   },
   robots: { index: true, follow: true },
 };
@@ -52,11 +53,7 @@ export default function RootLayout({
       </head>
       <body className={inter.className}>
         <Providers>
-          <Navbar />
-          <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-            {children}
-          </main>
-          <Footer />
+          <AppChrome>{children}</AppChrome>
         </Providers>
       </body>
     </html>

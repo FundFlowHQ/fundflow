@@ -6,6 +6,16 @@ export const HORIZON_URL = 'https://horizon-testnet.stellar.org';
 
 export const CONTRACT_ID = process.env.NEXT_PUBLIC_CONTRACT_ID || '';
 
+/** SAC contract address of native XLM on Stellar testnet. Pools whose
+ *  token is anything else are not XLM-denominated, so USD/NGN
+ *  estimates must not be shown for them. */
+export const NATIVE_XLM_TOKEN_ID =
+  'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
+
+export function isNativeXlmPool(pool: { token?: string }): boolean {
+  return pool.token === NATIVE_XLM_TOKEN_ID;
+}
+
 export const server = new StellarSdk.rpc.Server(SOROBAN_RPC_URL);
 export const horizon = new StellarSdk.Horizon.Server(HORIZON_URL);
 

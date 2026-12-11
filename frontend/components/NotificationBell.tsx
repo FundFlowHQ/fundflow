@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useWallet } from '@/lib/wallet';
 import { getInAppNotifications, markNotificationsRead, InAppNotification } from '@/lib/api';
@@ -12,12 +12,21 @@ export default function NotificationBell() {
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
 
+  const loadSeq = useRef(0);
   useEffect(() => {
     if (!address) { setItems([]); setUnread(0); return; }
     let cancelled = false;
-    const load = () => getInAppNotifications(address).then((d) => {
-      if (!cancelled && d) { setItems(d.items); setUnread(d.unread); }
-    });
+    const load = () => {
+      // Sequence guard: a slow earlier poll must not overwrite a
+      // newer result (e.g. resurrecting the unread badge).
+      const seq = ++loadSeq.current;
+      getInAppNotifications(address).then((d) => {
+        if (!cancelled && d && seq === loadSeq.current) {
+          setItems(d.items);
+          setUnread(d.unread);
+        }
+      });
+    };
     load();
     const t = setInterval(load, 30000);
     return () => { cancelled = true; clearInterval(t); };
@@ -29,9 +38,13 @@ export default function NotificationBell() {
     const next = !open;
     setOpen(next);
     if (next && unread > 0) {
-      await markNotificationsRead(address as string);
-      setUnread(0);
-      setItems((prev) => prev.map((n) => ({ ...n, read: true })));
+      const ok = await markNotificationsRead(address as string);
+      if (ok) {
+        loadSeq.current++;
+        setUnread(0);
+        setItems((prev) => prev.map((n) => ({ ...n, read: true })));
+      }
+      // On failure keep the badge; the next poll reconciles.
     }
   }
 

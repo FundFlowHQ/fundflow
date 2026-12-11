@@ -6,8 +6,9 @@ import { getComments, postComment, ApplicationComment } from '@/lib/api';
 import { useWallet } from '@/lib/wallet';
 
 /**
- * Comments on one application. Stored in backend memory (no database
- * yet), so they reset when the backend restarts.
+ * Comments on one application. Stored on the backend and persisted
+ * to Postgres when DATABASE_URL is configured, so they survive
+ * backend restarts.
  */
 export default function ApplicationComments({ appId }: { appId: number }) {
   const { address, isConnected, connect } = useWallet();

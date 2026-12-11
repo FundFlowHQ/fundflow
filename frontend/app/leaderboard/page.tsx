@@ -95,6 +95,9 @@ export default function LeaderboardPage() {
                       width={24}
                       height={24}
                       className="w-6 h-6 rounded-md shrink-0"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
                     />
                   )}
                   <span className="flex flex-col min-w-0">

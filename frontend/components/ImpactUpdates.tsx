@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { getImpactUpdates, postImpactUpdate, ImpactUpdate } from '@/lib/api';
 import { useWallet } from '@/lib/wallet';
 
-/** Impact/progress updates on one application. Stored in backend
- *  memory (no database yet), so they reset on backend restart. */
+/** Impact/progress updates on one application. Stored on the
+ *  backend and persisted to Postgres when DATABASE_URL is
+ *  configured, so they survive backend restarts. */
 export default function ImpactUpdates({ appId, applicant }: { appId: number; applicant: string }) {
   const { address, isConnected, connect } = useWallet();
   const [updates, setUpdates] = useState<ImpactUpdate[]>([]);

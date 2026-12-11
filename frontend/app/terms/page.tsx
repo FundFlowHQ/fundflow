@@ -1,6 +1,6 @@
 import InfoPage, { InfoSection } from '@/components/InfoPage';
 
-export const metadata = { title: 'Terms — FundFlow' };
+export const metadata = { title: 'Terms' };
 
 export default function TermsPage() {
   return (

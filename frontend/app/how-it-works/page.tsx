@@ -1,6 +1,6 @@
 import InfoPage, { InfoSection, InfoLink } from '@/components/InfoPage';
 
-export const metadata = { title: 'How it works — FundFlow' };
+export const metadata = { title: 'How it works' };
 
 function Steps({ items }: { items: { title: string; body: string }[] }) {
   return (

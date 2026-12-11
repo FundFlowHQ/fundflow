@@ -45,9 +45,24 @@ interface XBullSdk {
 
 function getXBullSdk(): XBullSdk | null {
   if (typeof window === 'undefined') return null;
-  const sdk = (window as unknown as { xBullSDK?: XBullSdk }).xBullSDK;
-  return sdk && typeof sdk.getPublicKey === 'function' ? sdk : null;
+  const sdk = (window as unknown as { xBullSDK?: Partial<XBullSdk> }).xBullSDK;
+  // Validate the whole surface we call, not just getPublicKey, so a
+  // partial/foreign object fails with the honest "not found" message
+  // instead of a TypeError mid-connect/sign.
+  return sdk &&
+    typeof sdk.connect === 'function' &&
+    typeof sdk.getPublicKey === 'function' &&
+    typeof sdk.signXDR === 'function'
+    ? (sdk as XBullSdk)
+    : null;
 }
+
+/**
+ * Monotonic generation for connect/restore attempts. Disconnect (or a
+ * newer connect) bumps it, so a slow earlier attempt that resolves
+ * afterwards cannot resurrect a session the user already cancelled.
+ */
+let walletGeneration = 0;
 
 interface WalletStore {
   address: string | null;
@@ -66,6 +81,7 @@ interface WalletStore {
   // Accepts a wallet name, or a click event from onClick={connect}
   // (treated as the default wallet, Freighter).
   connect: (walletType?: WalletType | object) => Promise<void>;
+  // (generation/in-flight guards live in the implementation)
   disconnect: () => void;
 }
 
@@ -105,7 +121,7 @@ async function connectXBull(): Promise<string> {
 
 export const useWallet = create<WalletStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       address: null,
       walletType: 'freighter',
       isConnected: false,
@@ -115,16 +131,23 @@ export const useWallet = create<WalletStore>()(
       persistedWalletType: null,
 
       connect: async (requested?: WalletType | object) => {
+        if (get().isConnecting) return; // in-flight guard
         // Some callers pass the click event (onClick={connect}); only a
-        // known wallet name counts, anything else means the default.
+        // known wallet name counts. A generic connect defaults to the
+        // last-used wallet (so xBull users are not silently switched
+        // to Freighter), falling back to Freighter.
         const walletType: WalletType =
-          requested === 'xbull' ? 'xbull' : 'freighter';
+          requested === 'xbull' || requested === 'freighter'
+            ? requested
+            : get().persistedWalletType ?? 'freighter';
+        const generation = ++walletGeneration;
         set({ isConnecting: true, error: null });
         try {
           const address =
             walletType === 'xbull'
               ? await connectXBull()
               : await connectFreighter();
+          if (generation !== walletGeneration) return; // superseded
           set({
             address,
             walletType,
@@ -134,6 +157,7 @@ export const useWallet = create<WalletStore>()(
             isConnecting: false,
           });
         } catch (e: unknown) {
+          if (generation !== walletGeneration) return;
           set({
             error: e instanceof Error ? e.message : 'Connection failed',
             isConnecting: false,
@@ -142,12 +166,16 @@ export const useWallet = create<WalletStore>()(
       },
 
       disconnect: () => {
-        // Clearing persisted state also stops auto-reconnect next load.
+        // Cancel any pending connect/restore, and clear persisted
+        // state so auto-reconnect does not run next load.
+        walletGeneration++;
         set({
           address: null,
+          walletType: 'freighter',
           persistedAddress: null,
           persistedWalletType: null,
           isConnected: false,
+          isConnecting: false,
           error: null,
         });
       },
@@ -207,12 +235,15 @@ async function restorePersistedWallet(): Promise<void> {
     useWallet.getState();
   if (!savedAddress) return;
   const walletType: WalletType = persistedWalletType ?? 'freighter';
+  const generation = walletGeneration;
 
   const clearIfUnchanged = () => {
     // Bail out if the user connected/disconnected while we were checking.
+    if (generation !== walletGeneration) return;
     if (useWallet.getState().persistedAddress !== savedAddress) return;
     useWallet.setState({
       address: null,
+      walletType: 'freighter',
       persistedAddress: null,
       persistedWalletType: null,
       isConnected: false,
@@ -220,47 +251,66 @@ async function restorePersistedWallet(): Promise<void> {
     });
   };
 
-  try {
+  // Extensions often inject late: retry briefly before deciding the
+  // saved session is dead. Only a definitive answer after retries
+  // (different address / not allowed) clears the persisted session;
+  // a transient not-ready keeps it for the next load.
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt > 0) {
+      await new Promise((r) => setTimeout(r, 750));
+      if (generation !== walletGeneration) return;
+      if (useWallet.getState().isConnected) return;
+    }
+    const lastAttempt = attempt === 3;
+    const fail = () => {
+      if (lastAttempt) clearIfUnchanged();
+    };
+    try {
     let address: string | null = null;
     if (walletType === 'xbull') {
       const sdk = getXBullSdk();
       if (!sdk) {
-        clearIfUnchanged();
-        return;
+        fail();
+        continue;
       }
       address = await sdk.getPublicKey();
     } else {
       const connected = await isConnected();
       if (connected.error || !connected.isConnected) {
-        clearIfUnchanged();
-        return;
+        fail();
+        continue;
       }
       const allowed = await isAllowed();
       if (allowed.error || !allowed.isAllowed) {
-        clearIfUnchanged();
-        return;
+        fail();
+        continue;
       }
       const result = await getAddress();
       if (result.error || !result.address) {
-        clearIfUnchanged();
-        return;
+        fail();
+        continue;
       }
       address = result.address;
     }
 
     if (!address || address !== savedAddress) {
-      clearIfUnchanged();
-      return;
+      fail();
+      continue;
     }
+    if (generation !== walletGeneration) return;
     if (useWallet.getState().persistedAddress !== savedAddress) return;
+    // Do not overwrite a wallet the user connected manually meanwhile.
+    if (useWallet.getState().isConnected) return;
     useWallet.setState({
       address,
       walletType,
       isConnected: true,
       error: null,
     });
-  } catch {
-    clearIfUnchanged();
+    return;
+    } catch {
+      fail();
+    }
   }
 }
 

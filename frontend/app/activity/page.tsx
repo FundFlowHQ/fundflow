@@ -34,7 +34,7 @@ export default function ActivityPage() {
       id: `pool-${pool.id}`,
       // Interleave roughly by id: applications reference pools, so offset pools
       // slightly below applications with the same numeric id.
-      sortKey: pool.id * 1000,
+      sortKey: Number(pool.id) * 1000,
       pool,
     }));
     const appItems: ActivityItem[] = applications
@@ -42,7 +42,7 @@ export default function ActivityPage() {
       .map((app) => ({
         kind: 'application',
         id: `app-${app.id}`,
-        sortKey: app.pool_id * 1000 + app.id,
+        sortKey: Number(app.pool_id) * 1000 + Number(app.id),
         pool: poolById.get(app.pool_id) as GrantPool,
         app,
       }));

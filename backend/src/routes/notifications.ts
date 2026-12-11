@@ -6,10 +6,12 @@ import {
   setEmailPreference,
 } from '../services/notifications';
 import { addNotification, listNotifications, markAllRead } from '../services/inAppNotifications';
+import { isValidAddress } from '../services/community';
+import { positiveIntId } from '../services/serialize';
 
 const router = Router();
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 
 // GET /notifications/status — whether email sending is configured
 router.get('/status', (_req: Request, res: Response) => {
@@ -29,15 +31,18 @@ router.post('/feed/:address/read', (req: Request, res: Response) => {
 // POST /notifications/preferences — save an email for a wallet address
 router.post('/preferences', (req: Request, res: Response) => {
   const { address, email } = req.body ?? {};
-  if (typeof address !== 'string' || address.length < 10) {
+  if (!isValidAddress(address)) {
     return res.status(400).json({ error: 'Valid wallet address required' });
   }
-  if (typeof email !== 'string' || !EMAIL_RE.test(email)) {
+  const trimmedEmail = typeof email === 'string' ? email.trim() : '';
+  if (trimmedEmail.length > 254 || !EMAIL_RE.test(trimmedEmail)) {
     return res.status(400).json({ error: 'Valid email required' });
   }
-  setEmailPreference(address, email);
+  setEmailPreference(address, trimmedEmail);
   res.json({ saved: true, configured: notificationsConfigured() });
 });
+
+const recentEvents = new Map<string, number>();
 
 type GrantEvent = 'application_submitted' | 'application_voted' | 'funds_distributed';
 
@@ -52,8 +57,28 @@ router.post('/event', async (req: Request, res: Response) => {
       appId?: number;
     };
 
+    const validEvent =
+      (type === 'application_submitted' && positiveIntId(poolId)) ||
+      ((type === 'application_voted' || type === 'funds_distributed') &&
+        positiveIntId(appId));
+    if (!validEvent) {
+      return res.status(400).json({ error: 'Unknown event type or missing id' });
+    }
+    // Spam mitigation (full wallet-signature auth is issue #74): the
+    // same event for the same pool/application is only notified once
+    // per 30s window, however many times the endpoint is called.
+    const eventKey = `${type}:${poolId ?? ''}:${appId ?? ''}`;
+    const now = Date.now();
+    for (const [key, at] of recentEvents) {
+      if (now - at > 30_000) recentEvents.delete(key);
+    }
+    if (recentEvents.has(eventKey)) {
+      return res.json({ sent: false, deduped: true, configured: notificationsConfigured() });
+    }
+    recentEvents.set(eventKey, now);
+
     let sent = false;
-    if (type === 'application_submitted' && poolId) {
+    if (type === 'application_submitted' && positiveIntId(poolId)) {
       const pool: any = await getPool(Number(poolId));
       addNotification({ address: pool?.creator, type, title: 'New application on your pool',
         body: `A new application was submitted to "${pool?.name ?? poolId}".`, link: `/pools/${poolId}` });
@@ -62,7 +87,7 @@ router.post('/event', async (req: Request, res: Response) => {
         'New application on your FundFlow pool',
         `A new application was submitted to your grant pool "${pool?.name ?? poolId}". Open FundFlow to review it.`
       );
-    } else if ((type === 'application_voted' || type === 'funds_distributed') && appId) {
+    } else if ((type === 'application_voted' || type === 'funds_distributed') && positiveIntId(appId)) {
       const app: any = await getApplication(Number(appId));
       addNotification({ address: app?.applicant, type,
         title: type === 'funds_distributed' ? 'Your grant was distributed' : 'Your application received a vote',

@@ -6,7 +6,16 @@ function readIds(key: string): number[] {
   try {
     const raw = window.localStorage.getItem(key);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((n) => Number.isFinite(n)) : [];
+    if (!Array.isArray(parsed)) return [];
+    // Coerce: older builds could persist string ids, which then
+    // never matched numeric pool ids with includes().
+    return [
+      ...new Set(
+        parsed
+          .map((n) => Number(n))
+          .filter((n) => Number.isSafeInteger(n) && n > 0)
+      ),
+    ];
   } catch {
     return [];
   }

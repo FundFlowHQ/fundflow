@@ -11,8 +11,8 @@ import { POOL_CATEGORIES, PoolCategory, categoryForPool } from '@/lib/categories
 import WatchButton from '@/components/WatchButton';
 import DeadlineBadge from '@/components/DeadlineBadge';
 import { getWatchlist, getRecentlyViewed, WATCHLIST_EVENT } from '@/lib/watchlist';
+import { NATIVE_XLM_TOKEN_ID as NATIVE_XLM_TOKEN } from '@/lib/stellar';
 
-const NATIVE_XLM_TOKEN = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
 
 type StatusFilter = 'all' | 'active' | 'closed';
 type SortBy = 'newest' | 'most-funded' | 'deadline';
@@ -244,7 +244,7 @@ export default function PoolsPage() {
               <div className="p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 hover:border-blue-200 dark:hover:border-blue-800 transition-colors cursor-pointer h-full">
                 <div className="flex items-center justify-between mb-3">
                   <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-500 font-semibold">
-                    {pool.name[0].toUpperCase()}
+                    {(pool.name?.trim()?.[0] ?? '?').toUpperCase()}
                   </div>
                   <div className="flex items-center gap-2">
                     <DeadlineBadge deadline={pool.deadline} />
@@ -259,9 +259,9 @@ export default function PoolsPage() {
                 <p className="text-sm text-gray-500 line-clamp-2 mb-4">{pool.description}</p>
                 <div className="flex justify-between items-center text-xs font-mono text-gray-400 gap-4">
                   <span>
-                    {(pool.remaining_amount / 10_000_000).toFixed(0)} XLM left
+                    {(Number(pool.remaining_amount) / 10_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })} XLM left
                     {pool.token === NATIVE_XLM_TOKEN && (
-                      <CurrencyValue xlm={pool.remaining_amount / 10_000_000} />
+                      <CurrencyValue xlm={Number(pool.remaining_amount) / 10_000_000} />
                     )}
                   </span>
                   <CountdownTimer deadline={pool.deadline} />

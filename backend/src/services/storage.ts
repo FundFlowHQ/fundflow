@@ -38,16 +38,28 @@ export function registerStore(name: string, hydrate: Hydrate): void {
 }
 
 /** Fire-and-forget write-through. No-op unless Postgres is connected. */
+const writeChains = new Map<string, Promise<void>>();
+
 export function persistStore(name: string, snapshot: unknown): void {
   if (!ready || !pool) return;
-  pool
-    .query(
-      `INSERT INTO fundflow_kv (key, value, updated_at)
-       VALUES ($1, $2::jsonb, now())
-       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
-      [name, JSON.stringify(snapshot)]
+  // Serialize writes per store so a slow earlier snapshot can never
+  // land after (and overwrite) a newer one. The snapshot is stringified
+  // now, at call time, not when the queued write runs.
+  const value = JSON.stringify(snapshot);
+  const previous = writeChains.get(name) ?? Promise.resolve();
+  const next = previous
+    .catch(() => undefined)
+    .then(() =>
+      pool.query(
+        `INSERT INTO fundflow_kv (key, value, updated_at)
+         VALUES ($1, $2::jsonb, now())
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+        [name, value]
+      )
     )
+    .then(() => undefined)
     .catch((e: unknown) => console.error(`Persisting store "${name}" failed:`, e));
+  writeChains.set(name, next);
 }
 
 /**

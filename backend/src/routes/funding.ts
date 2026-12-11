@@ -3,8 +3,8 @@ import { getPool, buildContributeTransaction } from '../services/stellar';
 import * as f from '../services/funding';
 import { addNotification } from '../services/inAppNotifications';
 const router = Router();
-// All funding-feature data is in backend memory (no database yet) and
-// resets on restart. See services/funding.ts for honest scope notes.
+// Funding-feature data is persisted to Postgres when DATABASE_URL is
+// set; otherwise in-memory. See services/funding.ts for scope notes.
 
 // POST /funding/pools/:id/contribute { donor, amountXlm }
 // The Soroban contract has no contribute/top-up entrypoint, so this

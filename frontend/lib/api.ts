@@ -1,7 +1,6 @@
 import axios from 'axios';
 import { GrantPool, Application, LeaderboardEntry } from '@/types';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+import { API_URL } from '@/lib/site';
 
 const api = axios.create({ baseURL: API_URL });
 
@@ -130,9 +129,12 @@ export async function saveEmailPreference(
   }
 }
 
-export async function getLeaderboard(period: 'all' | 'month' = 'all'): Promise<LeaderboardEntry[]> {
+/** All-time leaderboard. There is no period filter: applications carry
+ *  no timestamps, so the backend ignores ?period= (kept there only for
+ *  backwards compatibility) and this client no longer sends it. */
+export async function getLeaderboard(): Promise<LeaderboardEntry[]> {
   try {
-    const { data } = await api.get('/leaderboard', { params: { period } });
+    const { data } = await api.get('/leaderboard');
     return data;
   } catch {
     return [];
@@ -150,7 +152,10 @@ export interface XlmPrice {
 export async function getXlmPrice(): Promise<XlmPrice | null> {
   try {
     const { data } = await api.get('/prices/xlm');
-    return data?.priceUsd ? data : null;
+    const price = Number(data?.priceUsd);
+    return Number.isFinite(price) && price > 0
+      ? { ...data, priceUsd: price }
+      : null;
   } catch {
     return null;
   }
@@ -293,7 +298,7 @@ export async function getAllApplications(
   return perPool.flat();
 }
 
-// --- Competitor-inspired funding features (in-memory backend store) ---
+// --- Competitor-inspired funding features (persisted to Postgres when the backend has DATABASE_URL; in-memory otherwise) ---
 export interface Contribution { id:number; poolId:number; donor:string; amountXlm:number; txHash:string|null; createdAt:string }
 export interface Pledge { id:number; poolId:number; supporter:string; amountXlm:number; cadence:string; note:string; createdAt:string }
 export interface ImpactUpdate { id:number; appId:number; author:string; title:string; body:string; createdAt:string }
@@ -339,8 +344,10 @@ export interface InAppNotification { id:number; address:string; type:string; tit
 export async function getInAppNotifications(address:string): Promise<{items:InAppNotification[];unread:number}|null> {
   try { const {data}=await api.get(`/notifications/feed/${address}`); return data; } catch { return null; }
 }
-export async function markNotificationsRead(address:string): Promise<void> {
-  try { await api.post(`/notifications/feed/${address}/read`); } catch { /* best-effort */ }
+/** Returns true only when the backend confirmed the read, so the UI
+ *  does not clear the unread badge on a failed request. */
+export async function markNotificationsRead(address:string): Promise<boolean> {
+  try { await api.post(`/notifications/feed/${address}/read`); return true; } catch { return false; }
 }
 export interface ModerationFlag { id:number; kind:'pool'|'application'; targetId:number; reporter:string; reason:string; resolved:boolean; createdAt:string }
 export interface ModerationState { hiddenPools:number[]; hiddenApplications:number[]; flags:ModerationFlag[]; adminConfigured:boolean }

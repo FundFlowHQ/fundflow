@@ -40,7 +40,10 @@ export default function SharePool({ poolId, poolName }: { poolId: number; poolNa
   }
 
   async function handleCopyEmbed() {
-    const code = `<iframe src="${window.location.origin}/embed/pools/${poolId}" width="400" height="320" style="border:0" loading="lazy" title="FundFlow pool: ${poolName}"></iframe>`;
+    // Pool name is deliberately NOT interpolated into the snippet:
+    // an on-chain name containing quotes/markup would break out of
+    // the title attribute in whatever page pastes this HTML.
+    const code = `<iframe src="${window.location.origin}/embed/pools/${poolId}" width="400" height="320" style="border:0" loading="lazy" title="FundFlow grant pool"></iframe>`;
     try {
       await navigator.clipboard.writeText(code);
       setEmbedCopied(true);

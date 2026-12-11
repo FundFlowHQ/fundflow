@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SITE_URL, fetchPoolForMetadata } from '@/lib/site';
+import { isNativeXlmPool } from '@/lib/stellar';
 
 /**
  * Server wrapper around the (client) pool detail page so shared pool
@@ -20,19 +21,20 @@ export async function generateMetadata({
         'View this grant pool, its applications, votes, and payouts on FundFlow (Stellar testnet).',
     };
   }
-  const remainingXlm = (Number(pool.remaining_amount) / 10_000_000).toLocaleString(
+  const remaining = (Number(pool.remaining_amount) / 10_000_000).toLocaleString(
     'en-US',
-    { maximumFractionDigits: 0 }
+    { maximumFractionDigits: 2 }
   );
+  const unit = isNativeXlmPool(pool) ? 'XLM' : 'tokens';
   const deadline = new Date(pool.deadline * 1000).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
   });
-  const description = `${pool.description} ${remainingXlm} XLM remaining · deadline ${deadline} · Stellar testnet.`;
+  const description = `${pool.description.slice(0, 160)} ${remaining} ${unit} remaining · deadline ${deadline} · Stellar testnet.`;
   const url = `${SITE_URL}/pools/${pool.id}`;
   return {
-    title: pool.name,
+    title: pool.name.slice(0, 80),
     description,
     alternates: { canonical: url },
     openGraph: {

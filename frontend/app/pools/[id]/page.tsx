@@ -23,7 +23,7 @@ import { useWallet, signTransaction } from '@/lib/wallet';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { SkeletonDetail } from '@/components/Skeleton';
 import { StellarLink } from '@/components/StellarLink';
-import { CONTRACT_ID } from '@/lib/stellar';
+import { CONTRACT_ID, isNativeXlmPool } from '@/lib/stellar';
 import PoolAnalytics from '@/components/PoolAnalytics';
 import MilestoneEscrow from '@/components/MilestoneEscrow';
 import SharePool from '@/components/SharePool';
@@ -106,11 +106,14 @@ const NETWORK_PASSPHRASE = StellarSdk.Networks.TESTNET;
 
 export default function PoolDetailPage() {
   const params = useParams();
-  const poolId = Number(params.id);
+  const rawPoolId = typeof params.id === 'string' ? params.id : '';
+  const poolId = /^\d+$/.test(rawPoolId) ? Number(rawPoolId) : NaN;
+  const validPoolId = Number.isSafeInteger(poolId) && poolId > 0;
   const { address, isConnected, connect } = useWallet();
   const [pool, setPool] = useState<GrantPool | null>(null);
   const [applications, setApplications] = useState<Application[]>([]);
   const [hiddenApplications, setHiddenApplications] = useState<number[]>([]);
+  const [poolHidden, setPoolHidden] = useState(false);
   const [flagMessage, setFlagMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [withdrawing, setWithdrawing] = useState(false);
@@ -138,7 +141,7 @@ export default function PoolDetailPage() {
     }
     try {
       const saved = window.localStorage.getItem(`fundflow-voted-${address}`);
-      setVotedIds(saved ? (JSON.parse(saved) as number[]) : []);
+      setVotedIds(saved ? (JSON.parse(saved) as unknown[]).map(Number).filter((n) => Number.isInteger(n) && n > 0) : []);
     } catch {
       setVotedIds([]);
     }
@@ -162,7 +165,10 @@ export default function PoolDetailPage() {
     setPool(poolData);
     setApplications(appsData);
     const mod = await getModeration();
-    if (mod) setHiddenApplications(mod.hiddenApplications);
+    if (mod) {
+      setHiddenApplications(mod.hiddenApplications.map(Number));
+      setPoolHidden(mod.hiddenPools.map(Number).includes(poolId));
+    }
   }
 
   async function handleFlag(kind: 'pool' | 'application', targetId: number) {
@@ -229,17 +235,35 @@ export default function PoolDetailPage() {
   }
 
   useEffect(() => {
-    if (!Number.isFinite(poolId)) return;
-
+    if (!validPoolId) {
+      // Invalid id (e.g. /pools/abc or /pools/1.5): show not-found
+      // instead of an infinite skeleton.
+      setPool(null);
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
     recordRecentlyViewed(poolId);
-    Promise.all([getPool(poolId), getApplications(poolId)]).then(
-      ([poolData, appsData]) => {
+    Promise.all([getPool(poolId), getApplications(poolId), getModeration()])
+      .then(([poolData, appsData, mod]) => {
+        if (cancelled) return;
         setPool(poolData);
         setApplications(appsData);
-        setLoading(false);
-      }
-    );
-  }, [poolId]);
+        if (mod) {
+          setHiddenApplications(mod.hiddenApplications.map(Number));
+          setPoolHidden(mod.hiddenPools.map(Number).includes(poolId));
+        }
+        // Moderation fetch failure fails open (pool still shown),
+        // matching the listings behaviour.
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [poolId, validPoolId]);
 
   function handleWithdraw() {
     if (!address || !pool) return;
@@ -251,7 +275,7 @@ export default function PoolDetailPage() {
         { label: 'Pool', value: pool.name },
         {
           label: 'Amount',
-          value: `${(Number(pool.remaining_amount) / 10_000_000).toFixed(0)} XLM`,
+          value: `${(Number(pool.remaining_amount) / 10_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${isNativeXlmPool(pool) ? 'XLM' : 'tokens'}`,
         },
       ],
       confirmLabel: 'Withdraw',
@@ -272,7 +296,7 @@ export default function PoolDetailPage() {
         'Your vote is recorded on-chain and cannot be changed. This signs a Soroban transaction in your wallet.',
       details: [
         { label: 'Applicant', value: `${app.applicant.slice(0, 6)}...${app.applicant.slice(-6)}` },
-        { label: 'Requested', value: `${(app.amount_requested / 10_000_000).toFixed(0)} XLM` },
+        { label: 'Requested', value: `${(Number(app.amount_requested) / 10_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })} XLM` },
         { label: 'Current votes', value: String(app.votes) },
       ],
       confirmLabel: 'Vote',
@@ -294,7 +318,7 @@ export default function PoolDetailPage() {
       details: [
         { label: 'Pool', value: pool.name },
         { label: 'Applicant', value: `${app.applicant.slice(0, 6)}...${app.applicant.slice(-6)}` },
-        { label: 'Amount', value: `${(app.amount_requested / 10_000_000).toFixed(0)} XLM` },
+        { label: 'Amount', value: `${(Number(app.amount_requested) / 10_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })} XLM` },
       ],
       confirmLabel: 'Distribute funds',
       buildXdr: async () => (await distributeFunds(app.id, address))?.xdr ?? null,
@@ -309,11 +333,11 @@ export default function PoolDetailPage() {
     return <SkeletonDetail />;
   }
 
-  if (!pool) {
+  if (!pool || poolHidden) {
     return (
       <div className="text-center py-20">
         <p className="text-gray-400 font-mono text-sm">
-          Pool #{poolId} not found.
+          {validPoolId ? `Pool #${poolId} not found.` : 'Pool not found.'}
         </p>
         <Link href="/pools" className="mt-4 inline-block text-blue-500 hover:underline min-h-[44px]">
           ← Back to grant pools
@@ -334,7 +358,7 @@ export default function PoolDetailPage() {
       <div className="mt-8 p-4 sm:p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
         <div className="flex items-center justify-between mb-4">
           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-blue-50 dark:bg-blue-950 border border-blue-100 dark:border-blue-900 flex items-center justify-center text-blue-500 font-semibold text-lg">
-            {pool.name[0].toUpperCase()}
+            {(pool.name?.trim()?.[0] ?? '?').toUpperCase()}
           </div>
           <div className="flex items-center gap-2">
             <DeadlineBadge deadline={pool.deadline} />
@@ -394,8 +418,11 @@ export default function PoolDetailPage() {
           <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900">
             <p className="text-xs font-mono text-gray-400 mb-1">Remaining amount</p>
             <p className="font-semibold text-gray-900 dark:text-gray-50">
-              {(Number(pool.remaining_amount) / 10_000_000).toFixed(0)} XLM
-              <CurrencyValue xlm={Number(pool.remaining_amount) / 10_000_000} className="text-sm text-gray-500" />
+              {(Number(pool.remaining_amount) / 10_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })}{' '}
+              {isNativeXlmPool(pool) ? 'XLM' : 'tokens'}
+              {isNativeXlmPool(pool) && (
+                <CurrencyValue xlm={Number(pool.remaining_amount) / 10_000_000} className="text-sm text-gray-500" />
+              )}
             </p>
           </div>
           <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900">
@@ -510,7 +537,7 @@ export default function PoolDetailPage() {
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-sm text-gray-900 dark:text-gray-100">
-                      {(app.amount_requested / 10_000_000).toFixed(0)} XLM
+                      {(Number(app.amount_requested) / 10_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })} XLM
                     </span>
                     <span className="font-mono text-xs text-gray-400">
                       {app.votes} vote{app.votes !== 1 ? 's' : ''}

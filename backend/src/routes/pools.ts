@@ -8,16 +8,9 @@ import {
   isSupportedToken,
   SUPPORTED_TOKENS,
 } from '../services/stellar';
+import { serializeBigInts, positiveIntId } from '../services/serialize';
 
 const router = Router();
-
-function serializeBigInts(obj: any): any {
-  return JSON.parse(
-    JSON.stringify(obj, (_key, value) =>
-      typeof value === 'bigint' ? value.toString() : value
-    )
-  );
-}
 
 // GET /pools — fetch all pools
 router.get('/', async (req: Request, res: Response) => {
@@ -40,7 +33,9 @@ router.get('/', async (req: Request, res: Response) => {
 // GET /pools/:id — fetch single pool
 router.get('/:id', async (req: Request, res: Response) => {
   try {
-    const pool = await getPool(Number(req.params.id));
+    const poolId = positiveIntId(req.params.id);
+    if (!poolId) return res.status(400).json({ error: 'Valid pool id required' });
+    const pool = await getPool(poolId);
     if (!pool) return res.status(404).json({ error: 'Pool not found' });
     res.json(serializeBigInts(pool));
   } catch (e) {
@@ -52,7 +47,9 @@ router.get('/:id', async (req: Request, res: Response) => {
 // GET /pools/:id/applications — fetch applications for a pool
 router.get('/:id/applications', async (req: Request, res: Response) => {
   try {
-    const applications = await getPoolApplications(Number(req.params.id));
+    const poolId = positiveIntId(req.params.id);
+    if (!poolId) return res.status(400).json({ error: 'Valid pool id required' });
+    const applications = await getPoolApplications(poolId);
     res.json(serializeBigInts(applications));
   } catch (e) {
     console.error(e);
@@ -64,10 +61,26 @@ router.get('/:id/applications', async (req: Request, res: Response) => {
 // Optional body field "token": "XLM" (default) or "USDC"
 router.post('/', async (req: Request, res: Response) => {
   try {
-    const { name, description, amount, deadline, creator, token } = req.body;
+    const { name, description, amount, deadline, creator, token } = req.body ?? {};
 
-    if (!name || !description || !amount || !deadline || !creator) {
+    const trimmedName = typeof name === 'string' ? name.trim() : '';
+    const trimmedDescription =
+      typeof description === 'string' ? description.trim() : '';
+    if (!trimmedName || !trimmedDescription || !creator) {
       return res.status(400).json({ error: 'Missing required fields' });
+    }
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      return res
+        .status(400)
+        .json({ error: 'Amount must be a positive integer (stroops)' });
+    }
+    if (
+      !Number.isSafeInteger(deadline) ||
+      deadline <= Math.floor(Date.now() / 1000)
+    ) {
+      return res
+        .status(400)
+        .json({ error: 'Deadline must be a future unix timestamp (seconds)' });
     }
 
     const selectedToken = token ?? 'XLM';
@@ -78,8 +91,8 @@ router.post('/', async (req: Request, res: Response) => {
     }
 
     const xdr = await buildCreatePoolTransaction({
-      name,
-      description,
+      name: trimmedName,
+      description: trimmedDescription,
       amount,
       deadline,
       creator,
@@ -96,8 +109,9 @@ router.post('/', async (req: Request, res: Response) => {
 // POST /pools/:id/withdraw — withdraw unclaimed funds after deadline (returns unsigned tx XDR for frontend to sign)
 router.post('/:id/withdraw', async (req: Request, res: Response) => {
   try {
-    const { caller } = req.body;
-    const poolId = Number(req.params.id);
+    const { caller } = req.body ?? {};
+    const poolId = positiveIntId(req.params.id);
+    if (!poolId) return res.status(400).json({ error: 'Valid pool id required' });
 
     if (!caller) {
       return res.status(400).json({ error: 'Missing required field: caller' });
