@@ -14,7 +14,9 @@ export default function AddToCalendar({
   poolName: string;
   deadline: number;
 }) {
+  if (!Number.isFinite(deadline) || deadline <= 0) return null;
   const end = new Date(deadline * 1000);
+  if (Number.isNaN(end.getTime())) return null;
   const start = new Date(end.getTime() - 60 * 60 * 1000); // 1h reminder block
   const fmt = (d: Date) =>
     d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -27,8 +29,26 @@ export default function AddToCalendar({
     `&details=${encodeURIComponent(details)}`;
 
   function downloadIcs() {
+    // RFC 5545 TEXT escaping, including CR/LF so a pool name cannot
+    // inject extra calendar properties/events.
     const escape = (value: string) =>
-      value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,');
+      value
+        .replace(/\\/g, '\\\\')
+        .replace(/\r\n|\r|\n/g, '\\n')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,');
+    // Fold long lines at 75 octets (continuation lines start with a
+    // space), per RFC 5545.
+    const fold = (line: string) => {
+      const parts: string[] = [];
+      let rest = line;
+      while (rest.length > 75) {
+        parts.push(rest.slice(0, 75));
+        rest = ` ${rest.slice(75)}`;
+      }
+      parts.push(rest);
+      return parts.join('\r\n');
+    };
     const ics = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -42,7 +62,7 @@ export default function AddToCalendar({
       `DESCRIPTION:${escape(details)}`,
       'END:VEVENT',
       'END:VCALENDAR',
-    ].join('\r\n');
+    ].map(fold).join('\r\n');
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');

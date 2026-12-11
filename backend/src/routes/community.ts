@@ -11,8 +11,8 @@ import { addNotification } from '../services/inAppNotifications';
 
 const router = Router();
 
-// Profiles and comments are stored in backend memory (no database yet),
-// so they reset on backend restart. See services/community.ts.
+// Profiles and comments are persisted to Postgres when DATABASE_URL
+// is set; otherwise in-memory. See services/community.ts.
 
 // GET /community/profiles — all saved contributor profiles
 router.get('/profiles', (_req: Request, res: Response) => {

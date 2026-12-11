@@ -8,6 +8,7 @@
  * not cryptographic proof of admin identity.
  */
 import { persistStore, registerStore } from './storage';
+import { isValidAddress } from './community';
 
 export type ModerationKind = 'pool' | 'application';
 
@@ -28,10 +29,22 @@ let nextFlagId = 1;
 
 registerStore('moderation', (snapshot) => {
   const s = snapshot as any;
-  if (Array.isArray(s?.hiddenPools)) s.hiddenPools.forEach((id: number) => hiddenPools.add(id));
-  if (Array.isArray(s?.hiddenApplications)) s.hiddenApplications.forEach((id: number) => hiddenApplications.add(id));
-  if (Array.isArray(s?.flags)) for (const f of s.flags) if (f?.id) flags.push(f);
-  if (Number.isInteger(s?.nextFlagId)) nextFlagId = Math.max(nextFlagId, s.nextFlagId);
+  if (Array.isArray(s?.hiddenPools)) s.hiddenPools.forEach((id: unknown) => { const n = Number(id); if (Number.isInteger(n) && n > 0) hiddenPools.add(n); });
+  if (Array.isArray(s?.hiddenApplications)) s.hiddenApplications.forEach((id: unknown) => { const n = Number(id); if (Number.isInteger(n) && n > 0) hiddenApplications.add(n); });
+  if (Array.isArray(s?.flags)) {
+    const seen = new Set(flags.map((f) => f.id));
+    for (const f of s.flags) {
+      if (!f?.id || seen.has(f.id)) continue;
+      seen.add(f.id);
+      flags.push(f);
+    }
+  }
+  const maxFlagId = flags.reduce((m, f) => Math.max(m, f.id ?? 0), 0);
+  nextFlagId = Math.max(
+    nextFlagId,
+    maxFlagId + 1,
+    Number.isInteger(s?.nextFlagId) ? s.nextFlagId : 1
+  );
 });
 
 function persist(): void {
@@ -57,15 +70,26 @@ export function addFlag(input: { kind: unknown; targetId: unknown; reporter: unk
   if (input.kind !== 'pool' && input.kind !== 'application') return { error: 'kind must be pool or application' };
   const targetId = Number(input.targetId);
   if (!Number.isInteger(targetId) || targetId <= 0) return { error: 'Valid targetId required' };
-  if (typeof input.reporter !== 'string' || input.reporter.length < 10) return { error: 'Valid reporter address required' };
+  if (!isValidAddress(input.reporter)) return { error: 'Valid reporter Stellar address required' };
   const reason = typeof input.reason === 'string' ? input.reason.trim().slice(0, 300) : '';
   if (!reason) return { error: 'Reason required' };
+  // One open flag per reporter per target: repeat flags return the
+  // existing one instead of spamming the moderation queue.
+  const existing = flags.find(
+    (f) =>
+      !f.resolved &&
+      f.kind === input.kind &&
+      f.targetId === targetId &&
+      f.reporter === input.reporter
+  );
+  if (existing) return { flag: existing };
   const flag: ModerationFlag = {
     id: nextFlagId++, kind: input.kind, targetId,
     reporter: input.reporter, reason, resolved: false,
     createdAt: new Date().toISOString(),
   };
   flags.push(flag);
+  if (flags.length > 1000) flags.splice(0, flags.length - 1000);
   persist();
   return { flag };
 }

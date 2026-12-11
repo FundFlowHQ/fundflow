@@ -18,7 +18,8 @@ const inputCls = 'px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dar
  * Matching is an estimate from recorded contributions; no matching
  * fund is held. Pledges are reminders, not automatic payments.
  * Splits are configuration only (no on-chain enforcement yet).
- * Records live in backend memory and reset on restart.
+ * Records are stored on the backend (Postgres when DATABASE_URL
+ * is configured) and survive backend restarts.
  */
 export default function PoolFunding({ poolId, creator }: { poolId: number; creator: string }) {
   const { address, isConnected, connect } = useWallet();
@@ -57,6 +58,19 @@ export default function PoolFunding({ poolId, creator }: { poolId: number; creat
       const tx = StellarSdk.TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
       const sent = await server.sendTransaction(tx);
       if (sent.status === 'ERROR') throw new Error('Contribution failed to submit.');
+      // Wait for on-chain SUCCESS before recording/showing success,
+      // like the other transaction flows: a submitted-but-failed
+      // payment must not be recorded as a contribution.
+      let result = await server.getTransaction(sent.hash);
+      let attempts = 0;
+      while (result.status === 'NOT_FOUND' && attempts < 15) {
+        await new Promise((r) => setTimeout(r, 1000));
+        result = await server.getTransaction(sent.hash);
+        attempts++;
+      }
+      if (result.status !== 'SUCCESS') {
+        throw new Error('Contribution did not complete successfully on-chain.');
+      }
       const recorded = await recordContribution({ poolId, donor: address, amountXlm: amt, txHash: sent.hash });
       if (recorded) setContributions((p) => [...p, recorded]);
       setStatus(`Contribution sent to pool creator. Tx: ${sent.hash.slice(0, 12)}…`);
@@ -112,7 +126,7 @@ export default function PoolFunding({ poolId, creator }: { poolId: number; creat
       ) : (
         <button onClick={connect} className="px-4 py-2 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700 mb-3">Connect wallet to contribute</button>
       )}
-      <p className="text-xs text-gray-400 mb-4">Recurring pledges are reminders only — FundFlow does not charge automatically. Pledges so far: {pledges.length}. Records reset when the backend restarts (no database yet).</p>
+      <p className="text-xs text-gray-400 mb-4">Recurring pledges are reminders only — FundFlow does not charge automatically. Pledges so far: {pledges.length}. Records are persisted on the backend (Postgres when configured) and survive restarts.</p>
       {status && <p className="text-sm text-gray-500 mb-4">{status}</p>}
 
       {donors.length > 0 && (

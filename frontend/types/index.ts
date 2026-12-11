@@ -3,8 +3,10 @@ export interface GrantPool {
   creator: string;
   name: string;
   description: string;
-  total_amount: number;
-  remaining_amount: number;
+  // Stroops. Numbers normally; strings only for i128 amounts beyond
+  // Number.MAX_SAFE_INTEGER (coerce with Number() before arithmetic).
+  total_amount: number | string;
+  remaining_amount: number | string;
   token: string;
   deadline: number;
   is_active: boolean;
@@ -17,7 +19,7 @@ export interface Application {
   proposal: string;
   votes: number;
   is_approved: boolean;
-  amount_requested: number;
+  amount_requested: number | string;
   ipfs_hash?: string;
 }
 

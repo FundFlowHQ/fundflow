@@ -24,11 +24,11 @@ export default function PoolAnalytics({ pool, applications }: PoolAnalyticsProps
     const totalVotes = applications.reduce((sum, a) => sum + a.votes, 0);
     const avgRequested =
       totalApps > 0
-        ? applications.reduce((sum, a) => sum + a.amount_requested, 0) / totalApps
+        ? applications.reduce((sum, a) => sum + Number(a.amount_requested), 0) / totalApps
         : 0;
-    const distributed = pool.total_amount - pool.remaining_amount;
+    const distributed = Number(pool.total_amount) - Number(pool.remaining_amount);
     const pctDistributed =
-      pool.total_amount > 0 ? (distributed / pool.total_amount) * 100 : 0;
+      Number(pool.total_amount) > 0 ? (distributed / Number(pool.total_amount)) * 100 : 0;
 
     return { totalApps, totalVotes, avgRequested, pctDistributed };
   }, [applications, pool]);
@@ -36,7 +36,7 @@ export default function PoolAnalytics({ pool, applications }: PoolAnalyticsProps
   const chartData = useMemo(() => {
     return applications.map((app, idx) => ({
       name: `#${app.id}`,
-      amount: app.amount_requested / 10_000_000,
+      amount: Number(app.amount_requested) / 10_000_000,
       votes: app.votes,
       approved: app.is_approved,
     }));

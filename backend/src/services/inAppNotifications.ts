@@ -23,9 +23,15 @@ let nextId = 1;
 registerStore('inAppNotifications', (snapshot) => {
   const s = snapshot as any;
   if (Array.isArray(s?.items)) {
-    for (const n of s.items) if (n?.address) items.push(n);
+    const seen = new Set(items.map((n) => n.id));
+    for (const n of s.items) {
+      if (!n?.address || seen.has(n.id)) continue;
+      seen.add(n.id);
+      items.push(n);
+    }
   }
-  if (Number.isInteger(s?.nextId)) nextId = Math.max(nextId, s.nextId);
+  const maxId = items.reduce((m, n) => Math.max(m, n.id ?? 0), 0);
+  nextId = Math.max(nextId, maxId + 1, Number.isInteger(s?.nextId) ? s.nextId : 1);
 });
 
 function persist(): void {
@@ -40,6 +46,18 @@ export function addNotification(input: {
   link?: string | null;
 }): InAppNotification | null {
   if (!input.address) return null;
+  // Spam mitigation: an identical notification (same recipient, type,
+  // title and link) within 60s is a duplicate, not a new event.
+  const cutoff = Date.now() - 60_000;
+  const duplicate = items.find(
+    (n) =>
+      n.address === input.address &&
+      n.type === input.type &&
+      n.title === input.title.slice(0, 120) &&
+      n.link === (input.link ?? null) &&
+      new Date(n.createdAt).getTime() >= cutoff
+  );
+  if (duplicate) return duplicate;
   const n: InAppNotification = {
     id: nextId++,
     address: input.address,
@@ -51,13 +69,16 @@ export function addNotification(input: {
     createdAt: new Date().toISOString(),
   };
   items.push(n);
+  if (items.length > 2000) items.splice(0, items.length - 2000);
   persist();
   return n;
 }
 
 export function listNotifications(address: string): { items: InAppNotification[]; unread: number } {
-  const mine = items.filter((n) => n.address === address).slice(-50).reverse();
-  return { items: mine, unread: mine.filter((n) => !n.read).length };
+  const all = items.filter((n) => n.address === address);
+  const mine = all.slice(-50).reverse();
+  // Unread counts every stored notification, not just the page shown.
+  return { items: mine, unread: all.filter((n) => !n.read).length };
 }
 
 export function markAllRead(address: string): number {

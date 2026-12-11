@@ -38,12 +38,21 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString(), storage: storageMode() });
 });
 
-// Load persisted records (no-op without DATABASE_URL; never blocks boot
-// for long and falls back to in-memory on any database error).
-initPersistence().catch((e) => console.error('Persistence init failed:', e));
+// Load persisted records BEFORE accepting traffic, so early requests
+// cannot read empty stores or overwrite the saved snapshot with a
+// partial one. No-op without DATABASE_URL; falls back to in-memory on
+// any database error (initPersistence never throws, but guard anyway).
+async function start(): Promise<void> {
+  try {
+    await initPersistence();
+  } catch (e) {
+    console.error('Persistence init failed:', e);
+  }
+  app.listen(PORT, () => {
+    console.log(`FundFlow API listening on port ${PORT}`);
+  });
+}
 
-app.listen(PORT, () => {
-  console.log(`FundFlow API listening on port ${PORT}`);
-});
+void start();
 
 export default app;

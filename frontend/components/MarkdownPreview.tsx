@@ -61,19 +61,23 @@ export default function MarkdownPreview({ source }: { source: string }) {
   const blocks: React.ReactNode[] = [];
   let listItems: string[] = [];
   let listOrdered = false;
+  // Single monotonic key counter: mixing line indexes and block
+  // counts produced duplicate React keys.
+  let blockKey = 0;
 
   function flushList() {
     if (listItems.length === 0) return;
+    const listKey = blockKey++;
     const items = listItems.map((item, idx) => (
-      <li key={idx}>{renderInline(item, `li-${blocks.length}-${idx}`)}</li>
+      <li key={idx}>{renderInline(item, `li-${listKey}-${idx}`)}</li>
     ));
     blocks.push(
       listOrdered ? (
-        <ol key={blocks.length} className="list-decimal pl-5 flex flex-col gap-1">
+        <ol key={listKey} className="list-decimal pl-5 flex flex-col gap-1">
           {items}
         </ol>
       ) : (
-        <ul key={blocks.length} className="list-disc pl-5 flex flex-col gap-1">
+        <ul key={listKey} className="list-disc pl-5 flex flex-col gap-1">
           {items}
         </ul>
       )
@@ -96,7 +100,7 @@ export default function MarkdownPreview({ source }: { source: string }) {
             ? 'text-sm font-semibold'
             : 'text-sm font-medium';
       blocks.push(
-        <p key={idx} className={className}>
+        <p key={blockKey++} className={className}>
           {renderInline(heading[2], `h-${idx}`)}
         </p>
       );
@@ -109,7 +113,7 @@ export default function MarkdownPreview({ source }: { source: string }) {
       flushList();
     } else {
       flushList();
-      blocks.push(<p key={idx}>{renderInline(line, `p-${idx}`)}</p>);
+      blocks.push(<p key={blockKey++}>{renderInline(line, `p-${idx}`)}</p>);
     }
   });
   flushList();

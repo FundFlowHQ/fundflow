@@ -35,7 +35,9 @@ export default function GlobalSearch({ onNavigate, widthClass = 'w-full sm:w-56'
     setContributors(
       [...counts.entries()].map(([address, applications]) => ({ address, applications }))
     );
-    setLoaded(true);
+    // Only cache a non-empty result: an empty response usually means
+    // the backend was asleep, so allow the next focus to retry.
+    if (poolData.length > 0) setLoaded(true);
     loadingRef.current = false;
   }
 

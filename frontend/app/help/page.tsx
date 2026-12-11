@@ -1,6 +1,6 @@
 import InfoPage, { InfoSection, InfoCard, InfoLink } from '@/components/InfoPage';
 
-export const metadata = { title: 'Help & support — FundFlow' };
+export const metadata = { title: 'Help & support' };
 
 export default function HelpPage() {
   return (

@@ -5,15 +5,19 @@ import {
   buildVoteTransaction,
   buildDistributeTransaction,
 } from '../services/stellar';
+import { serializeBigInts, positiveIntId } from '../services/serialize';
 
 const router = Router();
 
 // GET /applications/:id — fetch single application
 router.get('/:id', async (req: Request, res: Response) => {
   try {
-    const app = await getApplication(Number(req.params.id));
+    const appId = positiveIntId(req.params.id);
+    if (!appId) return res.status(400).json({ error: 'Valid application id required' });
+    const app = await getApplication(appId);
     if (!app) return res.status(404).json({ error: 'Application not found' });
-    res.json(app);
+    // Same serializer as pools: bigint fields must not 500 res.json.
+    res.json(serializeBigInts(app));
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Failed to fetch application' });
@@ -23,10 +27,17 @@ router.get('/:id', async (req: Request, res: Response) => {
 // POST /applications — submit application
 router.post('/', async (req: Request, res: Response) => {
   try {
-    const { pool_id, applicant, proposal, amount_requested, ipfs_hash } = req.body;
+    const { pool_id, applicant, proposal, amount_requested, ipfs_hash } = req.body ?? {};
 
-    if (!pool_id || !applicant || !proposal || !amount_requested) {
+    const poolId = positiveIntId(pool_id);
+    if (!poolId) return res.status(400).json({ error: 'Valid pool_id required' });
+    if (!applicant || typeof proposal !== 'string' || !proposal.trim()) {
       return res.status(400).json({ error: 'Missing required fields' });
+    }
+    if (!Number.isSafeInteger(amount_requested) || amount_requested <= 0) {
+      return res
+        .status(400)
+        .json({ error: 'amount_requested must be a positive integer (stroops)' });
     }
 
     // The contract Application struct has no ipfs_hash field, so embed the
@@ -34,10 +45,10 @@ router.post('/', async (req: Request, res: Response) => {
     // it back out for the IPFS link / load-full-proposal button.
     const proposalText = ipfs_hash ? `${proposal}\n[IPFS:${ipfs_hash}]` : proposal;
     const xdr = await buildApplyTransaction({
-      poolId: Number(pool_id),
+      poolId,
       applicant,
       proposal: proposalText,
-      amountRequested: Number(amount_requested),
+      amountRequested: amount_requested,
     });
     res.json({ xdr });
   } catch (e) {
@@ -49,8 +60,9 @@ router.post('/', async (req: Request, res: Response) => {
 // POST /applications/:id/vote — build unsigned vote tx XDR for Freighter
 router.post('/:id/vote', async (req: Request, res: Response) => {
   try {
-    const { voter } = req.body;
-    const appId = Number(req.params.id);
+    const { voter } = req.body ?? {};
+    const appId = positiveIntId(req.params.id);
+    if (!appId) return res.status(400).json({ error: 'Valid application id required' });
     if (!voter) {
       return res.status(400).json({ error: 'Voter address required' });
     }
@@ -66,8 +78,9 @@ router.post('/:id/vote', async (req: Request, res: Response) => {
 // The contract enforces that only the pool creator can distribute.
 router.post('/:id/distribute', async (req: Request, res: Response) => {
   try {
-    const { caller } = req.body;
-    const appId = Number(req.params.id);
+    const { caller } = req.body ?? {};
+    const appId = positiveIntId(req.params.id);
+    if (!appId) return res.status(400).json({ error: 'Valid application id required' });
     if (!caller) {
       return res.status(400).json({ error: 'Caller address required' });
     }

@@ -1,6 +1,6 @@
 import InfoPage, { InfoSection } from '@/components/InfoPage';
 
-export const metadata = { title: 'Privacy — FundFlow' };
+export const metadata = { title: 'Privacy' };
 
 export default function PrivacyPage() {
   return (

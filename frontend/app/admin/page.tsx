@@ -16,17 +16,24 @@ export default function AdminPage() {
   const [pools, setPools] = useState<GrantPool[]>([]);
   const [mod, setMod] = useState<ModerationState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [acting, setActing] = useState<string | null>(null);
   const expectedAdmin = process.env.NEXT_PUBLIC_ADMIN_ADDRESS;
 
   const reload = () => { getPools().then(setPools); getModeration().then(setMod); };
   useEffect(reload, []);
 
   async function act(kind: 'pool' | 'application', targetId: number, action: 'hide' | 'unhide' | 'resolve') {
-    if (!address) return;
+    if (!address || acting) return; // in-flight guard
+    const key = `${kind}-${targetId}-${action}`;
+    setActing(key);
     setError(null);
-    const result = await moderationAction({ admin: address, kind, targetId, action });
-    if (!result) { setError('Action rejected. Connect the wallet matching ADMIN_ADDRESS on the backend.'); return; }
-    setMod(result);
+    try {
+      const result = await moderationAction({ admin: address, kind, targetId, action });
+      if (!result) { setError('Action rejected. Connect the wallet matching ADMIN_ADDRESS on the backend.'); return; }
+      setMod(result);
+    } finally {
+      setActing(null);
+    }
   }
 
   if (!isConnected) {
@@ -55,11 +62,11 @@ export default function AdminPage() {
           {mod.flags.map((f) => (
             <li key={f.id} className="p-4 rounded-xl border border-gray-100 dark:border-gray-800 text-sm">
               <span className="font-mono">{f.kind} #{f.targetId}</span> — {f.reason}
-              <span className="text-gray-400"> · by {f.reporter.slice(0, 4)}…{f.reporter.slice(-4)} · {f.resolved ? 'resolved' : 'open'}</span>
+              <span className="text-gray-400"> · by {typeof f.reporter === 'string' && f.reporter.length > 8 ? `${f.reporter.slice(0, 4)}…${f.reporter.slice(-4)}` : 'unknown'} · {f.resolved ? 'resolved' : 'open'}</span>
               <span className="flex gap-2 mt-2">
-                <button onClick={() => act(f.kind, f.targetId, 'hide')} className="px-3 py-1.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700">Hide</button>
-                <button onClick={() => act(f.kind, f.targetId, 'unhide')} className="px-3 py-1.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700">Unhide</button>
-                <button onClick={() => act(f.kind, f.targetId, 'resolve')} className="px-3 py-1.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700">Resolve</button>
+                <button disabled={acting !== null} onClick={() => act(f.kind, f.targetId, 'hide')} className="px-3 py-1.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700">Hide</button>
+                <button disabled={acting !== null} onClick={() => act(f.kind, f.targetId, 'unhide')} className="px-3 py-1.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700">Unhide</button>
+                <button disabled={acting !== null} onClick={() => act(f.kind, f.targetId, 'resolve')} className="px-3 py-1.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700">Resolve</button>
               </span>
             </li>
           ))}
@@ -74,7 +81,7 @@ export default function AdminPage() {
             <li key={pool.id} className="p-4 rounded-xl border border-gray-100 dark:border-gray-800 text-sm flex flex-wrap items-center gap-3 justify-between">
               <span><Link href={`/pools/${pool.id}`} className="font-medium hover:underline">{pool.name}</Link>
                 <span className="text-gray-400"> · #{pool.id}{hidden ? ' · hidden' : ''}</span></span>
-              <button onClick={() => act('pool', pool.id, hidden ? 'unhide' : 'hide')}
+              <button disabled={acting !== null} onClick={() => act('pool', pool.id, hidden ? 'unhide' : 'hide')}
                 className="px-3 py-1.5 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700">
                 {hidden ? 'Unhide' : 'Hide'}
               </button>

@@ -7,8 +7,9 @@ import { Application } from '@/types';
 
 /**
  * Retroactive funding round (Optimism-style): nominate work that is
- * already done and had impact. Nominations live in backend memory
- * (reset on restart); there is no automatic payout — a pool creator
+ * already done and had impact. Nominations are stored on the
+ * backend (Postgres when DATABASE_URL is configured); there is no
+ * automatic payout — a pool creator
  * would still fund/distribute through the normal pool flow.
  */
 export default function RetroPage() {
@@ -30,7 +31,7 @@ export default function RetroPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!address) return;
-    const saved = await addRetroNomination({ nominator: address, title, description, link: link || undefined, beneficiary: beneficiary || address });
+    const saved = await addRetroNomination({ nominator: address, title: title.trim(), description: description.trim(), link: link.trim() || undefined, beneficiary: beneficiary.trim() || address });
     if (saved) { setNominations((p) => [saved, ...p]); setTitle(''); setDescription(''); setLink(''); setBeneficiary(''); setStatus('Nomination added.'); }
     else setStatus('Could not add nomination. Check the beneficiary address and link.');
   }
@@ -38,7 +39,7 @@ export default function RetroPage() {
   return (
     <div>
       <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50 mb-2">Retroactive funding</h1>
-      <p className="text-sm text-gray-500 mb-6">Nominate completed work that already created impact. Nominations are stored on the backend without a database yet (they reset on restart) and do not pay out automatically — funding still happens through grant pools.</p>
+      <p className="text-sm text-gray-500 mb-6">Nominate completed work that already created impact. Nominations are stored on the backend and persisted to Postgres when configured (they survive backend restarts) and do not pay out automatically — funding still happens through grant pools.</p>
       {isConnected ? (
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 flex flex-col gap-3 mb-6">
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Project / work title" aria-label="Title" maxLength={120} className={inputCls} />

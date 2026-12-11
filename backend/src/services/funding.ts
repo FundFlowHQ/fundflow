@@ -32,13 +32,25 @@ let nextId = 1;
 registerStore('funding', (snapshot) => {
   const s = snapshot as any;
   const load = (arr: unknown, target: any[]) => {
-    if (Array.isArray(arr)) for (const item of arr) target.push(item);
+    // Merge by id so re-hydrating never duplicates records.
+    if (!Array.isArray(arr)) return;
+    const seen = new Set(target.map((x) => x?.id));
+    for (const item of arr) {
+      if (!item || seen.has(item.id)) continue;
+      seen.add(item.id);
+      target.push(item);
+    }
   };
   load(s?.contributions, contributions);
   load(s?.pledges, pledges);
   load(s?.retro, retro);
   if (Array.isArray(s?.updates)) {
+    const seen = new Set(
+      Array.from(updatesByApp.values()).flat().map((u) => u.id)
+    );
     for (const u of s.updates) {
+      if (!u || seen.has(u.id)) continue;
+      seen.add(u.id);
       const list = updatesByApp.get(u.appId) ?? [];
       list.push(u);
       updatesByApp.set(u.appId, list);
@@ -47,7 +59,12 @@ registerStore('funding', (snapshot) => {
   if (Array.isArray(s?.splits)) {
     for (const cfg of s.splits) if (cfg?.poolId) splitsByPool.set(cfg.poolId, cfg);
   }
-  const maxId = [...contributions, ...pledges, ...retro].reduce(
+  const maxId = [
+    ...contributions,
+    ...pledges,
+    ...retro,
+    ...Array.from(updatesByApp.values()).flat(),
+  ].reduce(
     (m, x) => Math.max(m, x.id ?? 0), 0);
   nextId = Math.max(nextId, maxId + 1, Number.isInteger(s?.nextId) ? s.nextId : 1);
 });
@@ -96,7 +113,7 @@ export function addPledge(i:{poolId:unknown;supporter:unknown;amountXlm:unknown;
 }
 export function listImpactUpdates(appId:number){ return updatesByApp.get(appId)??[]; }
 export function addImpactUpdate(i:{appId:number;author:unknown;title:unknown;body:unknown}){
-  if(!Number.isFinite(i.appId)||i.appId<=0) return {error:'Valid application id required'};
+  if(!Number.isInteger(i.appId)||i.appId<=0) return {error:'Valid application id required'};
   if(!isValidAddress(i.author)) return {error:'Valid Stellar address required'};
   const title=str(i.title,120), body=str(i.body,2000);
   if(!title||!body) return {error:'Title and update are required'};
@@ -106,11 +123,12 @@ export function addImpactUpdate(i:{appId:number;author:unknown;title:unknown;bod
 }
 export function listRetro(){ return [...retro].reverse(); }
 export function addRetro(i:{nominator:unknown;title:unknown;description:unknown;link?:unknown;beneficiary:unknown}){
-  if(!isValidAddress(i.nominator)||!isValidAddress(i.beneficiary)) return {error:'Valid Stellar addresses required'};
+  const beneficiary=typeof i.beneficiary==='string'?i.beneficiary.trim():i.beneficiary;
+  if(!isValidAddress(i.nominator)||!isValidAddress(beneficiary)) return {error:'Valid Stellar addresses required'};
   const title=str(i.title,120), description=str(i.description,1000), link=str(i.link,300);
   if(!title||!description) return {error:'Title and description are required'};
   if(link && !/^https?:\/\//.test(link)) return {error:'Link must start with http:// or https://'};
-  const n:RetroNomination={id:nextId++,nominator:i.nominator,title,description,link,beneficiary:i.beneficiary,createdAt:new Date().toISOString()};
+  const n:RetroNomination={id:nextId++,nominator:i.nominator,title,description,link,beneficiary,createdAt:new Date().toISOString()};
   retro.push(n); persistFunding(); return {nomination:n};
 }
 export function getSplits(poolId:number){ return splitsByPool.get(poolId)??null; }

@@ -1,6 +1,6 @@
 import InfoPage, { InfoSection, InfoLink } from '@/components/InfoPage';
 
-export const metadata = { title: 'FAQ — FundFlow' };
+export const metadata = { title: 'FAQ' };
 
 const FAQS: { q: string; a: React.ReactNode }[] = [
   {
