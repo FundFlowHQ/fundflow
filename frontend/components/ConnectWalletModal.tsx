@@ -5,7 +5,7 @@ import { useGate } from '@/lib/gate';
 import { useWallet, WALLET_LABELS, WalletType } from '@/lib/wallet';
 import { ensureAuth } from '@/lib/auth';
 
-/** Uniform soft-gate prompt: connect (Freighter/xBull), then sign the
+/** Uniform re-auth prompt (page access itself is gated by /login): connect (Freighter/xBull), then sign the
  *  auth challenge, then continue to the intended destination. */
 export default function ConnectWalletModal() {
   const { open, message, returnTo, close } = useGate();
@@ -32,8 +32,8 @@ export default function ConnectWalletModal() {
       <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-neutral-900 p-6 shadow-xl">
         <h2 className="text-lg font-semibold mb-1">{message}</h2>
         <p className="text-sm text-gray-500 mb-4">
-          Browsing FundFlow is open to everyone. This action needs your wallet,
-          and a one-time signature to prove it is yours. No transaction, no fees.
+          This action needs your wallet, and a one-time signature to
+          prove it is yours. No transaction, no fees.
           Make sure your wallet is set to <strong>testnet</strong>.
         </p>
         {(['freighter', 'xbull'] as WalletType[]).map((t) => (

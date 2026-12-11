@@ -98,12 +98,16 @@ signing routed through the connected wallet (Albedo pending its
 `@albedo-link/intent` dependency), and pool-deadline calendar export
 (Google Calendar link + .ics).
 
-## Soft gating + wallet-signature auth
+## Wallet login gate + signature auth
 
-Public browsing (home, pools, pool details, leaderboard, activity,
-profiles, info pages, embeds) needs no wallet. Gated pages/actions
-(create pool, apply, dashboard, settings, admin, protected writes)
-prompt with a uniform connect-wallet modal and return to the target.
+Login-first: opening any FundFlow link shows `/login`; connect a
+wallet (Freighter or xBull), sign the one-time sign-in message,
+and you are returned to the page you opened (shared pool links
+included) and can navigate the whole app. Persisted wallet + valid
+session restores silently; expired sessions re-sign on `/login`;
+disconnect returns to `/login`. Embeds (`/embed/*`) stay
+wallet-free for iframing, and OG/sitemap/robots previews still
+render server-side for shared links.
 On connect, the backend issues a single-use 5-minute challenge; the
 wallet signs it (Freighter: SEP-53), the backend verifies and issues
 a 24-hour session token (`AUTH_SECRET` on the backend; random

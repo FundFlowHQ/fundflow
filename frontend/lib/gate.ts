@@ -2,9 +2,10 @@ import { create } from 'zustand';
 import { useWallet } from '@/lib/wallet';
 import { ensureAuth } from '@/lib/auth';
 
-/** Soft-gating: public browsing stays open; gated actions/pages call
- *  requireWallet() which opens the connect modal and resolves true
- *  only after connect + signature auth, so callers continue in place. */
+/** In-app re-auth: page access is hard-gated by the /login page
+ *  (see AppChrome); gated actions call requireWallet() which opens
+ *  the connect modal and resolves true only after connect +
+ *  signature auth, so callers continue in place. */
 interface GateState {
   open: boolean; message: string; returnTo: string | null;
   resolve: ((ok: boolean) => void) | null;
