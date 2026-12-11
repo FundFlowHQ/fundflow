@@ -3,7 +3,7 @@ import { useState } from 'react';
 import RequireWallet from '@/components/RequireWallet';
 import { useRouter } from 'next/navigation';
 import * as StellarSdk from '@stellar/stellar-sdk';
-import { useWallet, signTransaction } from '@/lib/wallet';
+import { useWallet, signTransaction, describeSignError } from '@/lib/wallet';
 import { createPool } from '@/lib/api';
 import ConfirmTransactionModal, { TxModalStatus } from '@/components/ConfirmTransactionModal';
 
@@ -142,13 +142,19 @@ function CreatePoolPageInner() {
       });
 
       if (!signResult || (signResult as any).error) {
-        setError('Transaction signing was cancelled or failed.');
+        setError(describeSignError((signResult as any)?.error));
         setTxStatus('error');
         setLoading(false);
         return;
       }
 
       const signedXdr = (signResult as any).signedTxXdr || (signResult as any).signedXDR;
+      if (!signedXdr) {
+        setError('Your wallet did not return a signed transaction. Unlock Freighter, make sure it is on Testnet, and try again.');
+        setTxStatus('error');
+        setLoading(false);
+        return;
+      }
 
       const server = new StellarSdk.rpc.Server(SOROBAN_RPC_URL);
       const signedTx = StellarSdk.TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
