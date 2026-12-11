@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
+import Sidebar from '@/components/Sidebar';
 import Footer from '@/components/Footer';
 import ConnectWalletModal from '@/components/ConnectWalletModal';
 import { useWallet } from '@/lib/wallet';
@@ -28,11 +29,25 @@ import { isGateExemptPath } from '@/lib/returnTo';
  * neutral checking state (no login flash, no app-content flash).
  * Explicit disconnect clears the session, so the gate sends the
  * user back to /login.
+ *
+ * Signed-in chrome is Drips-style: a slim top bar (logo, search,
+ * bell, theme, settings, wallet) plus a collapsible left sidebar
+ * for page navigation — an icon rail on desktop that expands on
+ * hover/focus as an overlay, and a hamburger drawer on mobile.
+ * Content keeps a permanent lg:pl-16 for the collapsed rail only,
+ * so expanding the sidebar never shifts the layout. /login and
+ * /embed/* get neither top bar nor sidebar.
  */
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { address, walletType, isConnected, restoreChecked } = useWallet();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Close the mobile drawer whenever the route changes.
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [pathname]);
 
   const exempt = isGateExemptPath(pathname);
   const signedIn = Boolean(
@@ -70,12 +85,20 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   }
   return (
     <>
-      <Navbar />
+      <Navbar onMenuToggle={() => setMobileNavOpen(true)} />
+      <Sidebar
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
+      />
       <ConnectWalletModal />
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {children}
-      </main>
-      <Footer />
+      {/* Permanent offset for the collapsed 64px rail on desktop;
+          the expanded sidebar overlays content, so no shift. */}
+      <div className="lg:pl-16">
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+          {children}
+        </main>
+        <Footer />
+      </div>
     </>
   );
 }

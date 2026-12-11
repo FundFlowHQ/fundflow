@@ -79,8 +79,11 @@ After a pool's deadline passes, the pool creator can withdraw any remaining bala
 **Freighter wallet integration**
 Connect your Stellar wallet via the Freighter browser extension. All transactions are signed locally and submitted to the Stellar network.
 
+**Sidebar navigation**
+Page navigation lives in a Drips-style collapsible left sidebar: on desktop it is a narrow icon rail under the slim top bar (logo, search, notifications, theme, settings, wallet) that expands on hover or keyboard focus to show labels, overlaying the content without shifting the layout, and collapses back when the mouse leaves. On mobile the top-bar hamburger opens the same menu as a drawer. The login page and pool embeds have no sidebar.
+
 **Settings menu & themes**
-The navbar settings (gear) menu shows your profile (wallet, contributor profile and account settings links), a seven-theme picker — Bright, Dark, Ocean, Forest, Sunset, Royal and Rose, persisted in the browser — and Log out, which disconnects the wallet, ends the session and returns to the login page. Themes are also selectable on the Settings page.
+The top-bar settings (gear) menu shows your profile (wallet, contributor profile and account settings links), a seven-theme picker — Bright, Dark, Ocean, Forest, Sunset, Royal and Rose, persisted in the browser — and Log out, which disconnects the wallet, ends the session and returns to the login page. Themes are also selectable on the Settings page.
 
 ## Architecture
 
@@ -416,7 +419,7 @@ Built on Stellar and Soroban smart contracts.
 
 ## Platform features (notifications, moderation, embeds, CI)
 
-- **In-app notification center** — bell in the navbar; backend feed at
+- **In-app notification center** — bell in the top bar; backend feed at
   `GET /notifications/feed/:address` (mark read via `POST .../read`),
   fed by application/vote/distribution events, comments, and
   contributions. Address-keyed and protected by wallet-signature
