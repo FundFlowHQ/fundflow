@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useWallet } from '@/lib/wallet';
 import { getInAppNotifications, markNotificationsRead, InAppNotification } from '@/lib/api';
+import Tooltip from '@/components/Tooltip';
 
 /** In-app notification center (bell). Address-keyed feed from the
  *  backend; empty when no wallet is connected. */
@@ -50,6 +51,7 @@ export default function NotificationBell() {
 
   return (
     <div className="relative">
+      <Tooltip label={unread > 0 ? `${unread} unread notification${unread === 1 ? '' : 's'} — votes, applications and payouts for your wallet` : 'Notifications for your wallet: votes, applications and payouts'} position="bottom">
       <button onClick={toggle} aria-label="Notifications" aria-expanded={open}
         className="relative flex items-center justify-center w-11 h-11 min-h-[44px] rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
         <svg className="w-5 h-5 text-gray-700 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -62,6 +64,7 @@ export default function NotificationBell() {
           </span>
         )}
       </button>
+      </Tooltip>
       {open && (
         <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-lg z-50 p-3">
           <p className="text-sm font-semibold mb-2">Notifications</p>

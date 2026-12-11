@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Tooltip from '@/components/Tooltip';
 
 /** Small copy-to-clipboard button for a wallet/contract address. */
 export default function CopyAddress({ address, label = 'Copy address' }: { address: string; label?: string }) {
@@ -21,14 +22,15 @@ export default function CopyAddress({ address, label = 'Copy address' }: { addre
   }
 
   return (
+    <Tooltip label={copied ? 'Address copied to clipboard' : `${label} to clipboard`}>
     <button
       type="button"
       onClick={copy}
       aria-label={label}
-      title={label}
       className="inline-flex items-center gap-1 text-xs font-mono px-2 py-1 min-h-[28px] rounded-lg border border-gray-200 dark:border-gray-700 text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
     >
       {copied ? 'Copied ✓' : '⧉ Copy'}
     </button>
+    </Tooltip>
   );
 }

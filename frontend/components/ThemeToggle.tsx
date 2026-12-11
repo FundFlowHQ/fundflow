@@ -7,6 +7,7 @@ import {
   themeOption,
   type ThemeId,
 } from '@/lib/theme';
+import Tooltip from '@/components/Tooltip';
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<ThemeId | null>(null);
@@ -29,10 +30,10 @@ export default function ThemeToggle() {
   }
 
   return (
+    <Tooltip label={theme && themeOption(theme).dark ? 'Switch to bright mode (more themes in Settings)' : 'Switch to dark mode (more themes in Settings)'} position="bottom">
     <button
       onClick={toggle}
       aria-label={theme && themeOption(theme).dark ? 'Switch to bright mode' : 'Switch to dark mode'}
-      title={theme && themeOption(theme).dark ? 'Bright mode' : 'Dark mode'}
       className="flex items-center justify-center w-11 h-11 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors text-gray-700 dark:text-gray-300"
     >
       {theme && themeOption(theme).dark ? (
@@ -45,5 +46,6 @@ export default function ThemeToggle() {
         </svg>
       )}
     </button>
+    </Tooltip>
   );
 }

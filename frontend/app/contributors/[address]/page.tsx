@@ -15,6 +15,7 @@ import {
 import { reputationScore, donorBadges } from '@/lib/funding';
 import { useWallet } from '@/lib/wallet';
 import { ApplicationStatusBadge } from '@/components/StatusBadge';
+import Tooltip from '@/components/Tooltip';
 import { StellarLink } from '@/components/StellarLink';
 import { Application, GrantPool } from '@/types';
 
@@ -22,6 +23,21 @@ import { Application, GrantPool } from '@/types';
  * Contributor profile: saved name/GitHub/bio (backend profile store)
  * plus past grants derived from on-chain pool/application data.
  */
+function donorBadgeTip(badge: string): string {
+  switch (badge) {
+    case 'Supporter':
+      return 'Has contributed XLM to at least one grant pool';
+    case 'Repeat backer':
+      return 'Has contributed to grant pools at least 3 times';
+    case '100+ XLM backer':
+      return 'Has contributed 100 XLM or more in total';
+    case '1000+ XLM backer':
+      return 'Has contributed 1,000 XLM or more in total';
+    default:
+      return 'Donor badge earned from recorded contributions';
+  }
+}
+
 export default function ContributorPage() {
   const params = useParams();
   const address = String(params.address ?? '');
@@ -152,11 +168,15 @@ export default function ContributorPage() {
         )}
 
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="text-xs px-2 py-0.5 rounded-full border font-mono bg-purple-50 text-purple-700 border-purple-100 dark:bg-purple-900/20 dark:text-purple-400 dark:border-purple-900">
-            Reputation {reputation.score}/100 · {reputation.label}
-          </span>
+          <Tooltip label="Reputation score from GitHub profile, applications, funded grants, pools created and contributions. Not identity verification.">
+            <span className="text-xs px-2 py-0.5 rounded-full border font-mono bg-purple-50 text-purple-700 border-purple-100 dark:bg-purple-900/20 dark:text-purple-400 dark:border-purple-900">
+              Reputation {reputation.score}/100 · {reputation.label}
+            </span>
+          </Tooltip>
           {badges.map((b) => (
-            <span key={b} className="text-xs px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-900">{b}</span>
+            <Tooltip key={b} label={donorBadgeTip(b)}>
+              <span className="text-xs px-2 py-0.5 rounded-full border bg-amber-50 text-amber-700 border-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-900">{b}</span>
+            </Tooltip>
           ))}
         </div>
         <p className="text-xs text-gray-400 mb-4">Reputation is a simple score from GitHub profile, applications, funded grants, pools created and recorded contributions. It is not identity verification.</p>

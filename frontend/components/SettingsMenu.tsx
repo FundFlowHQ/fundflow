@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useWallet, WALLET_LABELS } from '@/lib/wallet';
+import Tooltip from '@/components/Tooltip';
 import {
   THEMES,
   THEME_EVENT,
@@ -197,12 +198,12 @@ export default function SettingsMenu({
 
   return (
     <div ref={rootRef} className="relative">
+      <Tooltip label="Settings: profile, themes and logout" position="bottom">
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label="Settings"
         aria-expanded={open}
         aria-haspopup="menu"
-        title="Settings"
         className="flex items-center justify-center w-11 h-11 min-h-[44px] rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors text-gray-700 dark:text-gray-300"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -210,6 +211,7 @@ export default function SettingsMenu({
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
       </button>
+      </Tooltip>
       {open && panel}
     </div>
   );

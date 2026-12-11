@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Tooltip from '@/components/Tooltip';
 
 /**
  * Share button + QR code for a pool.
@@ -60,12 +61,15 @@ export default function SharePool({ poolId, poolName }: { poolId: number; poolNa
 
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
+      <Tooltip label="Share this pool link with others">
       <button
         onClick={handleShare}
         className="px-4 py-2 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
       >
         {copied ? 'Link copied' : copyFailed ? 'Copy failed — copy the link below' : 'Share pool'}
       </button>
+      </Tooltip>
+      <Tooltip label="Show a QR code others can scan to open this pool">
       <button
         onClick={() => setShowQr((v) => !v)}
         aria-expanded={showQr}
@@ -73,12 +77,15 @@ export default function SharePool({ poolId, poolName }: { poolId: number; poolNa
       >
         {showQr ? 'Hide QR code' : 'Show QR code'}
       </button>
+      </Tooltip>
+      <Tooltip label="Copy HTML to embed this pool card on another website">
       <button
         onClick={handleCopyEmbed}
         className="px-4 py-2 min-h-[44px] text-sm rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
       >
         {embedCopied ? 'Embed code copied' : 'Copy embed code'}
       </button>
+      </Tooltip>
       {url && <span className="text-xs font-mono text-gray-400 break-all">{url}</span>}
       {showQr && qrSrc && (
         <div className="w-full">
