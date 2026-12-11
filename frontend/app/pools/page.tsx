@@ -10,6 +10,7 @@ import { GrantPool } from '@/types';
 import { POOL_CATEGORIES, PoolCategory, categoryForPool } from '@/lib/categories';
 import WatchButton from '@/components/WatchButton';
 import DeadlineBadge from '@/components/DeadlineBadge';
+import Tooltip from '@/components/Tooltip';
 import { getWatchlist, getRecentlyViewed, WATCHLIST_EVENT } from '@/lib/watchlist';
 import { NATIVE_XLM_TOKEN_ID as NATIVE_XLM_TOKEN } from '@/lib/stellar';
 
@@ -253,9 +254,11 @@ export default function PoolsPage() {
                   </div>
                 </div>
                 <h3 className="font-semibold text-gray-900 dark:text-gray-50 mb-1">{pool.name}</h3>
-                <span className="inline-block text-xs px-2 py-0.5 mb-2 rounded-full border font-mono bg-blue-50 text-blue-700 border-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900">
-                  {categoryForPool(pool)}
-                </span>
+                <Tooltip label={`Category: ${categoryForPool(pool)} — derived from the pool name and description`} className="mb-2">
+                  <span className="inline-block text-xs px-2 py-0.5 rounded-full border font-mono bg-blue-50 text-blue-700 border-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900">
+                    {categoryForPool(pool)}
+                  </span>
+                </Tooltip>
                 <p className="text-sm text-gray-500 line-clamp-2 mb-4">{pool.description}</p>
                 <div className="flex justify-between items-center text-xs font-mono text-gray-400 gap-4">
                   <span>

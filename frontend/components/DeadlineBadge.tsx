@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Tooltip from '@/components/Tooltip';
 
 /** Compact badge like "Ends in 3d", "Ends in 5h", or "Ended". */
 export default function DeadlineBadge({ deadline }: { deadline: number }) {
@@ -11,6 +12,7 @@ export default function DeadlineBadge({ deadline }: { deadline: number }) {
   }, [deadline]);
 
   const remainingMs = deadline * 1000 - now;
+  const deadlineDate = new Date(deadline * 1000).toLocaleString();
   let text: string;
   let classes: string;
   if (remainingMs <= 0) {
@@ -30,6 +32,8 @@ export default function DeadlineBadge({ deadline }: { deadline: number }) {
   }
 
   return (
-    <span className={`inline-block text-xs px-2 py-0.5 rounded-full border font-mono ${classes}`}>{text}</span>
+    <Tooltip label={remainingMs <= 0 ? `Deadline passed on ${deadlineDate}` : `Applications close on ${deadlineDate}`}>
+      <span className={`inline-block text-xs px-2 py-0.5 rounded-full border font-mono ${classes}`}>{text}</span>
+    </Tooltip>
   );
 }

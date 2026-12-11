@@ -7,6 +7,7 @@ import {
   sendEscrowTransaction,
 } from '@/lib/api';
 import { useWallet, signTransaction } from '@/lib/wallet';
+import Tooltip from '@/components/Tooltip';
 
 const NETWORK_PASSPHRASE = 'Test SDF Network ; September 2015';
 
@@ -83,7 +84,9 @@ export default function MilestoneEscrow({
   return (
     <div className="mt-6 p-4 sm:p-6 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
       <h2 className="text-sm font-mono text-gray-400 uppercase tracking-widest mb-2">
-        Milestone escrow (Trustless Work)
+        <Tooltip label="Funds are locked in a Trustless Work escrow on Stellar and released only when the milestone is completed and approved">
+          <span>Milestone escrow (Trustless Work)</span>
+        </Tooltip>
       </h2>
       <p className="text-sm text-gray-500 mb-4">
         Pay an approved applicant only when their milestone is delivered:

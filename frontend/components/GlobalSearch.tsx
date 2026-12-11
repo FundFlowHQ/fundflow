@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { getPools, getAllApplications } from '@/lib/api';
 import { GrantPool } from '@/types';
+import Tooltip from '@/components/Tooltip';
 
 interface ContributorHit {
   address: string;
@@ -66,6 +67,7 @@ export default function GlobalSearch({ onNavigate, widthClass = 'w-full sm:w-56'
 
   return (
     <div ref={boxRef} className={`relative ${widthClass}`}>
+      <Tooltip label="Search grant pools and contributors" position="bottom" className="w-full">
       <input
         type="search"
         value={query}
@@ -81,6 +83,7 @@ export default function GlobalSearch({ onNavigate, widthClass = 'w-full sm:w-56'
         aria-label="Search pools and contributors"
         className="w-full px-3 py-2 min-h-[40px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-sm text-gray-900 dark:text-gray-100 outline-none focus:border-blue-400 transition-colors"
       />
+      </Tooltip>
       {showResults && (
         <div className="absolute left-0 right-0 sm:right-auto sm:w-80 top-full mt-2 z-50 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-lg overflow-hidden">
           {!loaded ? (

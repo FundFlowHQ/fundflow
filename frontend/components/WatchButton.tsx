@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { isWatched, toggleWatchlist, WATCHLIST_EVENT } from '@/lib/watchlist';
+import Tooltip from '@/components/Tooltip';
 
 /** Bookmark toggle for a pool, persisted in localStorage. */
 export default function WatchButton({ poolId }: { poolId: number }) {
@@ -14,11 +15,11 @@ export default function WatchButton({ poolId }: { poolId: number }) {
   }, [poolId]);
 
   return (
+    <Tooltip label={watched ? 'Watching this pool — click to remove it from your watchlist' : 'Watch this pool to find it quickly later'}>
     <button
       type="button"
       aria-pressed={watched}
       aria-label={watched ? 'Remove from watchlist' : 'Add to watchlist'}
-      title={watched ? 'Watching — click to remove' : 'Watch this pool'}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -34,5 +35,6 @@ export default function WatchButton({ poolId }: { poolId: number }) {
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
       </svg>
     </button>
+    </Tooltip>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { getXlmPrice } from '@/lib/api';
+import Tooltip from '@/components/Tooltip';
 
 /**
  * Approximate fiat value of an XLM amount.
@@ -51,9 +52,11 @@ export default function CurrencyValue({ xlm, className }: { xlm: number; classNa
   const rate = Number(process.env.NEXT_PUBLIC_USD_NGN_RATE);
   const ngn = Number.isFinite(rate) && rate > 0 ? usd * rate : null;
   return (
-    <span className={className} title={ngn !== null ? 'NGN uses a maintainer-configured approximate USD/NGN rate' : undefined}>
-      {` ≈ $${usd.toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
-      {ngn !== null && ` · ≈ ₦${ngn.toLocaleString('en-US', { maximumFractionDigits: 0 })}`}
-    </span>
+    <Tooltip label={ngn !== null ? 'USD value from the live Reflector XLM/USD oracle; NGN uses a maintainer-configured approximate rate' : 'USD value from the live Reflector XLM/USD price oracle'}>
+      <span className={className}>
+        {` ≈ $${usd.toLocaleString('en-US', { maximumFractionDigits: 2 })}`}
+        {ngn !== null && ` · ≈ ₦${ngn.toLocaleString('en-US', { maximumFractionDigits: 0 })}`}
+      </span>
+    </Tooltip>
   );
 }
