@@ -4,6 +4,7 @@ import {
   notificationsConfigured,
   notifyAddress,
   setEmailPreference,
+  getEmailPreference,
 } from '../services/notifications';
 import { addNotification, listNotifications, markAllRead } from '../services/inAppNotifications';
 import { isValidAddress } from '../services/community';
@@ -31,6 +32,16 @@ router.post('/feed/:address/read', requireAuth, (req: Request, res: Response) =>
   res.json({ marked: markAllRead(req.params.address) });
 });
 
+// GET /notifications/preferences — read back the saved email for the
+// signed-in wallet, so Settings can show what is actually stored
+// instead of an empty field that looks like the save never happened.
+router.get('/preferences', requireAuth, (req: Request, res: Response) => {
+  res.json({
+    email: getEmailPreference(actor(req)) ?? null,
+    configured: notificationsConfigured(),
+  });
+});
+
 // POST /notifications/preferences — save an email for a wallet address
 router.post('/preferences', requireAuth, (req: Request, res: Response) => {
   const { email } = req.body ?? {}; const address = actor(req);
@@ -42,7 +53,7 @@ router.post('/preferences', requireAuth, (req: Request, res: Response) => {
     return res.status(400).json({ error: 'Valid email required' });
   }
   setEmailPreference(address, trimmedEmail);
-  res.json({ saved: true, configured: notificationsConfigured() });
+  res.json({ saved: true, email: trimmedEmail, configured: notificationsConfigured() });
 });
 
 const recentEvents = new Map<string, number>();
