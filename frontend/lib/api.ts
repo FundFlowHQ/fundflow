@@ -131,16 +131,85 @@ export async function notifyGrantEvent(
   }
 }
 
-/** Save an email address for grant-activity notifications for this wallet. */
+function apiErrorMessage(e: unknown, fallback: string): string {
+  const err = e as {
+    response?: { data?: { error?: string } };
+    code?: string;
+    message?: string;
+  };
+  if (err?.response?.data?.error) return err.response.data.error;
+  if (err?.code === 'ECONNABORTED')
+    return 'The backend took too long to respond. Wait a moment and try again.';
+  if (err?.message && err.message !== 'Wallet connection required')
+    return err.message;
+  return fallback;
+}
+
+/** POST with one stale-session recovery: a 401 (expired token, or the
+ *  backend AUTH_SECRET changed) clears the stored session, asks for a
+ *  fresh signature, and retries once instead of failing silently. */
+async function postPreferences(email: string) {
+  try {
+    return await api.post(
+      '/notifications/preferences',
+      { email },
+      { timeout: 90_000 }
+    );
+  } catch (e) {
+    const status = (e as { response?: { status?: number } })?.response?.status;
+    if (status !== 401) throw e;
+    const { clearAuth } = await import('@/lib/auth');
+    clearAuth();
+    await authed();
+    return api.post('/notifications/preferences', { email }, { timeout: 90_000 });
+  }
+}
+
+/** Save an email address for grant-activity notifications for this wallet.
+ *  Throws with a user-readable message on failure — callers must show it. */
 export async function saveEmailPreference(
   address: string,
   email: string
-): Promise<{ saved: boolean; configured: boolean } | null> {
-  try { await authed();
-    const { data } = await api.post('/notifications/preferences', { address, email });
+): Promise<{ saved: boolean; email: string; configured: boolean }> {
+  void address; // backend takes the actor from the signed session token
+  try {
+    await authed();
+    const { data } = await postPreferences(email.trim());
     return data;
-  } catch {
-    return null;
+  } catch (e) {
+    throw new Error(
+      apiErrorMessage(e, 'Could not save your email. Check the address and try again.')
+    );
+  }
+}
+
+/** Read back the saved notification email for the signed-in wallet.
+ *  Returns null when none is saved; throws with a readable message
+ *  when the backend cannot be reached, so the UI can say so. */
+export async function getEmailPreference(): Promise<{
+  email: string | null;
+  configured: boolean;
+}> {
+  try {
+    await authed();
+    const { data } = await api.get('/notifications/preferences', {
+      timeout: 90_000,
+    });
+    return data;
+  } catch (e) {
+    const status = (e as { response?: { status?: number } })?.response?.status;
+    if (status === 401) {
+      const { clearAuth } = await import('@/lib/auth');
+      clearAuth();
+      await authed();
+      const { data } = await api.get('/notifications/preferences', {
+        timeout: 90_000,
+      });
+      return data;
+    }
+    throw new Error(
+      apiErrorMessage(e, 'Could not load your saved email from the backend.')
+    );
   }
 }
 

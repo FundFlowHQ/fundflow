@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import RequireWallet from '@/components/RequireWallet';
 import Link from 'next/link';
 import { useWallet, WALLET_LABELS } from '@/lib/wallet';
-import { saveEmailPreference } from '@/lib/api';
+import { getEmailPreference, saveEmailPreference } from '@/lib/api';
 import {
   getWatchlist,
   getRecentlyViewed,
@@ -28,7 +28,12 @@ function SettingsPageInner() {
   const { address, walletType, isConnected, connect } = useWallet();
   const [theme, setTheme] = useState<ThemeId | null>(null);
   const [email, setEmail] = useState('');
-  const [emailStatus, setEmailStatus] = useState<string | null>(null);
+  const [savedEmail, setSavedEmail] = useState<string | null>(null);
+  const [emailSaving, setEmailSaving] = useState(false);
+  const [emailStatus, setEmailStatus] = useState<{
+    kind: 'info' | 'success' | 'error';
+    text: string;
+  } | null>(null);
   const [watchCount, setWatchCount] = useState(0);
   const [recentCount, setRecentCount] = useState(0);
 
@@ -48,16 +53,61 @@ function SettingsPageInner() {
     };
   }, []);
 
+  // Show the email already stored for this wallet, so a saved
+  // preference does not look unsaved on the next visit.
+  useEffect(() => {
+    if (!isConnected || !address) return;
+    let cancelled = false;
+    getEmailPreference()
+      .then((result) => {
+        if (cancelled || !result.email) return;
+        setSavedEmail(result.email);
+        setEmail((current) => current || result.email || '');
+      })
+      .catch(() => {
+        // Loading is best-effort; saving below reports its own errors.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isConnected, address]);
+
   async function handleSaveEmail() {
-    if (!address || !email) return;
-    const result = await saveEmailPreference(address, email);
-    setEmailStatus(
-      result?.saved
-        ? result.configured
-          ? 'Saved. You will get email notifications for grant activity.'
-          : 'Saved, but email sending is not configured on the backend yet.'
-        : 'Could not save. Check the email address and try again.'
-    );
+    const trimmed = email.trim();
+    if (!address) {
+      setEmailStatus({ kind: 'error', text: 'Connect your wallet first, then save your email.' });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed)) {
+      setEmailStatus({ kind: 'error', text: 'Enter a valid email address, like you@example.com.' });
+      return;
+    }
+    setEmailSaving(true);
+    setEmailStatus({
+      kind: 'info',
+      text: 'Saving… the backend can take up to a minute to wake up the first time.',
+    });
+    try {
+      const result = await saveEmailPreference(address, trimmed);
+      setSavedEmail(result.email);
+      setEmail(result.email);
+      setEmailStatus({
+        kind: 'success',
+        text: result.configured
+          ? `Saved ✓ ${result.email} will get email notifications for grant activity.`
+          : `Saved ✓ ${result.email} is stored, but email sending is not configured on the backend yet.`,
+      });
+    } catch (e) {
+      setEmailStatus({
+        kind: 'error',
+        text:
+          e instanceof Error
+            ? `Could not save: ${e.message}`
+            : 'Could not save. Check the email address and try again.',
+      });
+    } finally {
+      setEmailSaving(false);
+    }
   }
 
   return (
@@ -135,27 +185,53 @@ function SettingsPageInner() {
           <h2 className={headingClasses}>Email notifications</h2>
           {isConnected && address ? (
             <>
-              <div className="flex flex-col sm:flex-row gap-3">
+              <form
+                className="flex flex-col sm:flex-row gap-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleSaveEmail();
+                }}
+              >
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={emailSaving}
                   placeholder="you@example.com"
                   aria-label="Email for grant notifications"
                   className="flex-1 px-4 py-3 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm outline-none focus:border-blue-400 transition-colors"
                 />
                 <button
-                  onClick={handleSaveEmail}
-                  disabled={!email}
+                  type="submit"
+                  disabled={emailSaving || !email.trim()}
                   className="px-4 py-3 min-h-[44px] bg-blue-600 text-white text-sm rounded-xl hover:bg-blue-700 disabled:opacity-50 transition-colors"
                 >
-                  Save email
+                  {emailSaving ? 'Saving…' : 'Save email'}
                 </button>
-              </div>
-              {emailStatus && <p className="text-sm text-gray-500 mt-2">{emailStatus}</p>}
+              </form>
+              {savedEmail && !emailStatus && (
+                <p className="text-sm text-green-600 dark:text-green-400 mt-2" role="status">
+                  Saved email: {savedEmail}
+                </p>
+              )}
+              {emailStatus && (
+                <p
+                  role={emailStatus.kind === 'error' ? 'alert' : 'status'}
+                  aria-live="polite"
+                  className={`text-sm mt-2 ${
+                    emailStatus.kind === 'success'
+                      ? 'text-green-600 dark:text-green-400'
+                      : emailStatus.kind === 'error'
+                        ? 'text-red-600 dark:text-red-400'
+                        : 'text-gray-500'
+                  }`}
+                >
+                  {emailStatus.text}
+                </p>
+              )}
               <p className="text-xs text-gray-400 mt-3">
                 Used for grant-activity notifications when email sending is configured on the backend.
-                Preferences are stored in backend memory and may reset when it restarts.
+                Preferences are stored on the backend (Postgres when configured) for this wallet.
               </p>
             </>
           ) : (
