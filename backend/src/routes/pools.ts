@@ -5,6 +5,7 @@ import {
   buildCreatePoolTransaction,
   buildWithdrawTransaction,
   getPoolApplications,
+  findVotedApplicationInPool,
   isSupportedToken,
   SUPPORTED_TOKENS,
   txBuildErrorResponse,
@@ -55,6 +56,24 @@ router.get('/:id/applications', async (req: Request, res: Response) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Failed to fetch applications' });
+  }
+});
+
+// GET /pools/:id/vote-status?voter=<address> — has this wallet used
+// its one vote in this pool, and on which application? Lets the UI
+// show the voted state across the whole pool (and on any browser),
+// instead of only remembering votes in localStorage.
+router.get('/:id/vote-status', async (req: Request, res: Response) => {
+  try {
+    const poolId = positiveIntId(req.params.id);
+    if (!poolId) return res.status(400).json({ error: 'Valid pool id required' });
+    const voter = typeof req.query.voter === 'string' ? req.query.voter : '';
+    if (!voter) return res.status(400).json({ error: 'Voter address required' });
+    const votedApplicationId = await findVotedApplicationInPool(poolId, voter);
+    res.json({ hasVoted: votedApplicationId !== null, votedApplicationId });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to check vote status' });
   }
 });
 
