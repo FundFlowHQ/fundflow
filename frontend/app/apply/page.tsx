@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import * as StellarSdk from '@stellar/stellar-sdk';
 import { useWallet, signTransaction, describeSignError } from '@/lib/wallet';
 import { checkWalletFunding } from '@/lib/stellar';
-import { submitApplication, notifyGrantEvent } from '@/lib/api';
+import { submitApplication, notifyGrantEvent, getPoolApplicationStatus } from '@/lib/api';
 import { uploadToIPFS } from '@/lib/ipfs';
 import MarkdownPreview from '@/components/MarkdownPreview';
 
@@ -29,6 +29,12 @@ function ApplyForm() {
   const [ipfsStatus, setIpfsStatus] = useState<string | null>(null);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  // This wallet's existing application in this pool, if the backend's
+  // on-chain check finds one. One application per wallet per pool, so
+  // the form is replaced with an already-applied state. Null also
+  // covers "check not finished / could not complete" — the backend
+  // still rejects a duplicate submission with the verified reason.
+  const [alreadyAppliedAppId, setAlreadyAppliedAppId] = useState<number | null>(null);
   // Which draftKey has been restored; autosave is blocked until the
   // restore for the CURRENT pool+wallet has run, so switching wallet
   // or pool can never overwrite another draft with this form's state.
@@ -94,6 +100,22 @@ function ApplyForm() {
     return () => window.clearTimeout(timer);
   }, [draftKey, form]);
 
+  // Ask the backend whether this wallet already applied to this pool
+  // (works across browsers/devices). Re-checks on wallet/pool switch.
+  useEffect(() => {
+    setAlreadyAppliedAppId(null);
+    if (!address || !validPoolId) return;
+    let cancelled = false;
+    getPoolApplicationStatus(poolId, address).then((status) => {
+      if (!cancelled && status?.hasApplied) {
+        setAlreadyAppliedAppId(status.applicationId ?? -1);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [address, poolId, validPoolId]);
+
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
@@ -103,6 +125,10 @@ function ApplyForm() {
     if (!address) return;
     if (!validPoolId) {
       setError('No pool selected. Open a pool and use its Apply button.');
+      return;
+    }
+    if (alreadyAppliedAppId !== null) {
+      setError("You've already applied to this pool. One application per wallet per pool — you can still apply to other pools.");
       return;
     }
     // A pending autosave must not recreate the draft after submit.
@@ -218,6 +244,37 @@ function ApplyForm() {
         >
           Connect wallet
         </button>
+      </div>
+    );
+  }
+
+  if (alreadyAppliedAppId !== null) {
+    return (
+      <div className="max-w-xl mx-auto w-full text-center py-20">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-50 mb-2">
+          Already applied
+        </h1>
+        <p className="text-sm text-gray-500 mb-4">
+          You've already applied to Pool #{poolId} with this wallet. One
+          application per wallet per pool, so you can't apply to this
+          grant again — but you can still apply to other pools. Any
+          draft saved in this browser is kept, it just can't be
+          submitted to this pool.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link
+            href={`/pools/${poolId}`}
+            className="px-6 py-3 min-h-[44px] bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors inline-flex items-center"
+          >
+            View this pool
+          </Link>
+          <Link
+            href="/pools"
+            className="px-6 py-3 min-h-[44px] border border-gray-200 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors inline-flex items-center"
+          >
+            Browse other pools
+          </Link>
+        </div>
       </div>
     );
   }

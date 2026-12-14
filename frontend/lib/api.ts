@@ -149,6 +149,30 @@ export async function getPoolVoteStatus(
   }
 }
 
+/**
+ * Has this wallet already applied to this pool, and with which
+ * application? Null when the check itself could not be completed —
+ * the UI then leaves Apply enabled and the backend still enforces
+ * one application per wallet per pool when a submission is attempted.
+ */
+export async function getPoolApplicationStatus(
+  poolId: number,
+  applicant: string
+): Promise<{ hasApplied: boolean; applicationId: number | null } | null> {
+  try {
+    const { data } = await api.get(`/pools/${poolId}/application-status`, {
+      params: { applicant },
+    });
+    return {
+      hasApplied: data?.hasApplied === true,
+      applicationId:
+        typeof data?.applicationId === 'number' ? data.applicationId : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Build an unsigned distribute-funds XDR. Caller must be the pool creator. */
 export async function distributeFunds(
   appId: number,

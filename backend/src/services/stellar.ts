@@ -90,6 +90,7 @@ const CONTRACT_ERROR_MESSAGES: Array<[string, string]> = [
   ['Deadline passed', 'This pool\'s deadline has passed, so it is no longer accepting applications.'],
   ['Amount exceeds pool balance', 'The amount requested is more than this pool has left. Lower the amount and try again.'],
   ['Already voted', 'You have already voted on this application.'],
+  ['Already applied to this pool', "You've already applied to this pool. One application per wallet per pool — you can still apply to other pools."],
   ['Application not found', 'That application does not exist on-chain. Refresh the page and try again.'],
   ['Only pool creator can distribute', 'Only the pool creator can distribute funds from this pool.'],
   ['Already distributed', 'Funds for this application have already been distributed.'],
@@ -403,6 +404,39 @@ export async function getApplication(appId: number) {
 export function isAlreadyVotedError(e: unknown): boolean {
   const message = e instanceof Error ? e.message : String(e ?? '');
   return message.includes('Already voted');
+}
+
+/** True only when an error is the contract's duplicate-application
+ *  rejection ("Already applied to this pool" in current source; the
+ *  deployed contract does not have this check yet). */
+export function isAlreadyAppliedError(e: unknown): boolean {
+  const message = e instanceof Error ? e.message : String(e ?? '');
+  return message.includes('Already applied to this pool');
+}
+
+/**
+ * Find this wallet's existing application in `poolId`, or null if it
+ * has not applied to the pool. Applications live on-chain and each
+ * records its applicant, so this reads the pool's applications and
+ * matches the wallet — reliable across browsers/devices, unlike a
+ * localStorage record. Limit: getPoolApplications returns [] when the
+ * on-chain read itself fails, so null then means "none found in the
+ * state we could read", not proof none exists; callers must not claim
+ * a duplicate from a failed read, and the contract check (once
+ * redeployed) remains the final guard.
+ */
+export async function findOwnApplicationInPool(
+  poolId: number,
+  applicant: string
+): Promise<number | null> {
+  const applications = await getPoolApplications(poolId);
+  for (const app of applications) {
+    if ((app as any).applicant === applicant) {
+      const appId = Number((app as any).id);
+      return Number.isSafeInteger(appId) && appId > 0 ? appId : null;
+    }
+  }
+  return null;
 }
 
 /**

@@ -5,7 +5,9 @@ import {
   buildVoteTransaction,
   buildDistributeTransaction,
   findVotedApplicationInPool,
+  findOwnApplicationInPool,
   isAlreadyVotedError,
+  isAlreadyAppliedError,
   txBuildErrorResponse,
 } from '../services/stellar';
 import { serializeBigInts, positiveIntId } from '../services/serialize';
@@ -27,7 +29,12 @@ router.get('/:id', async (req: Request, res: Response) => {
   }
 });
 
-// POST /applications — submit application
+// POST /applications — submit application. One application per wallet
+// per pool: a wallet that already applied to this pool is rejected
+// here against on-chain state before any XDR is built (applying to
+// other pools is fine). The deployed contract does not enforce this
+// yet, so this backend check is the live guard until a redeploy.
+
 router.post('/', async (req: Request, res: Response) => {
   try {
     const { pool_id, applicant, proposal, amount_requested, ipfs_hash } = req.body ?? {};
@@ -43,6 +50,14 @@ router.post('/', async (req: Request, res: Response) => {
         .json({ error: 'amount_requested must be a positive integer (stroops)' });
     }
 
+    const existingApplicationId = await findOwnApplicationInPool(poolId, applicant);
+    if (existingApplicationId !== null) {
+      return res.status(409).json({
+        error: "You've already applied to this pool",
+        applicationId: existingApplicationId,
+      });
+    }
+
     // The contract Application struct has no ipfs_hash field, so embed the
     // CID as a marker in the on-chain proposal text; the frontend parses
     // it back out for the IPFS link / load-full-proposal button.
@@ -55,6 +70,12 @@ router.post('/', async (req: Request, res: Response) => {
     });
     res.json({ xdr });
   } catch (e) {
+    // An application landing between the check above and building the
+    // XDR is rejected by the contract itself (once redeployed);
+    // report that verified cause.
+    if (isAlreadyAppliedError(e)) {
+      return res.status(409).json({ error: "You've already applied to this pool" });
+    }
     console.error(e);
     const { status, body } = txBuildErrorResponse(e, 'Failed to submit application');
     res.status(status).json(body);

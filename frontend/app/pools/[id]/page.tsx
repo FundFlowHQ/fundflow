@@ -10,6 +10,7 @@ import {
   withdrawPool,
   voteOnApplication,
   getPoolVoteStatus,
+  getPoolApplicationStatus,
   distributeFunds,
   notifyGrantEvent,
   getModeration,
@@ -125,6 +126,10 @@ export default function PoolDetailPage() {
   // on-chain check. One vote per wallet per pool, so once set, every
   // vote button in the pool is disabled.
   const [votedInPoolAppId, setVotedInPoolAppId] = useState<number | null>(null);
+  // This wallet's application in THIS pool, per the backend's on-chain
+  // check. One application per wallet per pool, so once set, the Apply
+  // button is blocked out.
+  const [appliedInPoolAppId, setAppliedInPoolAppId] = useState<number | null>(null);
   const [pendingTx, setPendingTx] = useState<{
     title: string;
     description: string;
@@ -145,6 +150,7 @@ export default function PoolDetailPage() {
     if (!address) {
       setVotedIds([]);
       setVotedInPoolAppId(null);
+      setAppliedInPoolAppId(null);
       return;
     }
     try {
@@ -155,9 +161,15 @@ export default function PoolDetailPage() {
     }
     if (!validPoolId) return;
     let cancelled = false;
+    setAppliedInPoolAppId(null);
     getPoolVoteStatus(poolId, address).then((status) => {
       if (!cancelled && status?.hasVoted) {
         setVotedInPoolAppId(status.votedApplicationId);
+      }
+    });
+    getPoolApplicationStatus(poolId, address).then((status) => {
+      if (!cancelled && status?.hasApplied) {
+        setAppliedInPoolAppId(status.applicationId ?? -1);
       }
     });
     return () => {
@@ -378,6 +390,13 @@ export default function PoolDetailPage() {
   const localVotedApp = applications.find((a) => votedIds.includes(a.id));
   const votedAppIdInPool = votedInPoolAppId ?? localVotedApp?.id ?? null;
   const hasVotedInPool = votedAppIdInPool !== null;
+  // One application per wallet per pool: applied if the backend's
+  // on-chain check found this wallet's application in this pool, or
+  // the pool's application list (also on-chain) already shows it.
+  const ownApplication = address
+    ? applications.find((a) => a.applicant === address)
+    : undefined;
+  const hasAppliedToPool = appliedInPoolAppId !== null || Boolean(ownApplication);
 
   return (
     <div>
@@ -417,12 +436,30 @@ export default function PoolDetailPage() {
         {flagMessage && <p className="text-xs text-gray-500 mt-1">{flagMessage}</p>}
         <div className="mt-4">
           {pool.is_active && !deadlinePassed ? (
-            <Link
-              href={`/apply?poolId=${pool.id}`}
-              className="px-5 py-3 min-h-[44px] bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors inline-flex items-center"
-            >
-              Apply for this grant
-            </Link>
+            hasAppliedToPool ? (
+              <div>
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  title="You've already applied to this pool"
+                  className="px-5 py-3 min-h-[44px] bg-gray-200 dark:bg-gray-800 text-gray-400 dark:text-gray-500 rounded-xl font-medium cursor-not-allowed inline-flex items-center"
+                >
+                  Already applied
+                </button>
+                <p className="text-sm text-gray-400 mt-2">
+                  You've already applied to this pool. One application per
+                  wallet per pool — you can still apply to other pools.
+                </p>
+              </div>
+            ) : (
+              <Link
+                href={`/apply?poolId=${pool.id}`}
+                className="px-5 py-3 min-h-[44px] bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors inline-flex items-center"
+              >
+                Apply for this grant
+              </Link>
+            )
           ) : (
             <p className="text-sm text-gray-400">
               Applications are closed for this pool{deadlinePassed ? ' (deadline passed)' : ''}.
