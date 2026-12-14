@@ -9,6 +9,7 @@ import {
   getApplications,
   withdrawPool,
   voteOnApplication,
+  getPoolVoteStatus,
   distributeFunds,
   notifyGrantEvent,
   getModeration,
@@ -120,6 +121,10 @@ export default function PoolDetailPage() {
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
   const [withdrawSuccess, setWithdrawSuccess] = useState(false);
   const [votedIds, setVotedIds] = useState<number[]>([]);
+  // Application this wallet voted for in THIS pool, per the backend's
+  // on-chain check. One vote per wallet per pool, so once set, every
+  // vote button in the pool is disabled.
+  const [votedInPoolAppId, setVotedInPoolAppId] = useState<number | null>(null);
   const [pendingTx, setPendingTx] = useState<{
     title: string;
     description: string;
@@ -132,11 +137,14 @@ export default function PoolDetailPage() {
   const [txError, setTxError] = useState<string | null>(null);
   const [txHash, setTxHash] = useState<string | null>(null);
 
-  // Remember votes in this browser so the button can disable after voting.
-  // The contract also rejects a second vote from the same wallet.
+  // Remember votes in this browser so the button can disable after
+  // voting, and ask the backend whether this wallet has already used
+  // its one vote in this pool (covers other browsers/devices too).
+  // The backend and contract also reject a second vote.
   useEffect(() => {
     if (!address) {
       setVotedIds([]);
+      setVotedInPoolAppId(null);
       return;
     }
     try {
@@ -145,9 +153,20 @@ export default function PoolDetailPage() {
     } catch {
       setVotedIds([]);
     }
-  }, [address]);
+    if (!validPoolId) return;
+    let cancelled = false;
+    getPoolVoteStatus(poolId, address).then((status) => {
+      if (!cancelled && status?.hasVoted) {
+        setVotedInPoolAppId(status.votedApplicationId);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [address, poolId, validPoolId]);
 
   function markVoted(appId: number) {
+    setVotedInPoolAppId(appId);
     setVotedIds((prev) => {
       const next = prev.includes(appId) ? prev : [...prev, appId];
       if (address) {
@@ -293,7 +312,7 @@ export default function PoolDetailPage() {
     openTxModal({
       title: 'Vote for this application',
       description:
-        'Your vote is recorded on-chain and cannot be changed. This signs a Soroban transaction in your wallet.',
+        'One vote per wallet in this pool: this uses your vote for this pool and cannot be changed or moved to another application. You can still vote in other pools. This signs a Soroban transaction in your wallet.',
       details: [
         { label: 'Applicant', value: `${app.applicant.slice(0, 6)}...${app.applicant.slice(-6)}` },
         { label: 'Requested', value: `${(Number(app.amount_requested) / 10_000_000).toLocaleString('en-US', { maximumFractionDigits: 2 })} XLM` },
@@ -348,6 +367,12 @@ export default function PoolDetailPage() {
 
   const deadlinePassed = Date.now() / 1000 >= pool.deadline;
   const isCreator = address && pool.creator === address;
+  // One vote per wallet per pool: voted if the backend's on-chain
+  // check found a vote in this pool, or this browser recorded a vote
+  // for one of this pool's applications.
+  const localVotedApp = applications.find((a) => votedIds.includes(a.id));
+  const votedAppIdInPool = votedInPoolAppId ?? localVotedApp?.id ?? null;
+  const hasVotedInPool = votedAppIdInPool !== null;
 
   return (
     <div>
@@ -557,13 +582,35 @@ export default function PoolDetailPage() {
                     >
                       Connect wallet to vote
                     </button>
+                  ) : app.applicant === address ? (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <button
+                        disabled
+                        title="You can't vote for your own application"
+                        className="px-4 py-2 min-h-[44px] text-sm rounded-xl bg-blue-600 text-white opacity-50 cursor-not-allowed"
+                      >
+                        Your application
+                      </button>
+                      <span className="text-xs text-gray-400">
+                        You can&apos;t vote for your own application
+                      </span>
+                    </span>
                   ) : (
                     <button
                       onClick={() => handleVote(app)}
-                      disabled={votedIds.includes(app.id)}
+                      disabled={hasVotedInPool}
+                      title={
+                        hasVotedInPool
+                          ? "You've already voted in this pool"
+                          : undefined
+                      }
                       className="px-4 py-2 min-h-[44px] text-sm rounded-xl bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
-                      {votedIds.includes(app.id) ? 'Voted' : 'Vote'}
+                      {votedAppIdInPool === app.id
+                        ? 'Voted'
+                        : hasVotedInPool
+                          ? 'Already voted in this pool'
+                          : 'Vote'}
                     </button>
                   )}
                   {isCreator && !app.is_approved && (
