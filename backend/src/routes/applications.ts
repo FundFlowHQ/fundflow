@@ -4,6 +4,8 @@ import {
   buildApplyTransaction,
   buildVoteTransaction,
   buildDistributeTransaction,
+  findVotedApplicationInPool,
+  isAlreadyVotedError,
   txBuildErrorResponse,
 } from '../services/stellar';
 import { serializeBigInts, positiveIntId } from '../services/serialize';
@@ -59,18 +61,47 @@ router.post('/', async (req: Request, res: Response) => {
   }
 });
 
-// POST /applications/:id/vote — build unsigned vote tx XDR for Freighter
+// POST /applications/:id/vote — build unsigned vote tx XDR for Freighter.
+// Voting rule: one vote per wallet per pool (for one application in
+// that pool; voting in other pools is fine), and never for your own
+// application. The deployed contract only rejects a repeat vote on
+// the same application, so the pool-wide and self-vote rules are
+// checked here against on-chain state before any XDR is built.
 router.post('/:id/vote', async (req: Request, res: Response) => {
   try {
     const { voter } = req.body ?? {};
     const appId = positiveIntId(req.params.id);
     if (!appId) return res.status(400).json({ error: 'Valid application id required' });
-    if (!voter) {
+    if (!voter || typeof voter !== 'string') {
       return res.status(400).json({ error: 'Voter address required' });
     }
+
+    const app = await getApplication(appId);
+    if (!app) return res.status(404).json({ error: 'Application not found' });
+
+    if ((app as any).applicant === voter) {
+      return res
+        .status(403)
+        .json({ error: "You can't vote for your own application" });
+    }
+
+    const poolId = Number((app as any).pool_id);
+    const votedApplicationId = await findVotedApplicationInPool(poolId, voter);
+    if (votedApplicationId !== null) {
+      return res.status(409).json({
+        error: "You've already voted in this pool",
+        votedApplicationId,
+      });
+    }
+
     const xdr = await buildVoteTransaction({ appId, voter });
     res.json({ xdr });
   } catch (e) {
+    // A vote landing between the check above and building the XDR is
+    // rejected by the contract itself; report that verified cause.
+    if (isAlreadyVotedError(e)) {
+      return res.status(409).json({ error: "You've already voted in this pool" });
+    }
     console.error(e);
     const { status, body } = txBuildErrorResponse(e, 'Failed to build vote transaction');
     res.status(status).json(body);

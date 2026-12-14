@@ -38,6 +38,7 @@ pub enum DataKey {
     Pool(u64),
     Application(u64),
     PoolApplications(u64),
+    // (pool_id, voter): one vote per wallet per pool.
     HasVoted(u64, Address),
 }
 
@@ -137,13 +138,12 @@ impl FundFlowContract {
         app_id
     }
 
-    // Vote on an application
+    // Vote on an application. One vote per wallet per pool: the wallet
+    // picks one application in the pool and cannot vote again in that
+    // pool (not on another application, not a repeat), but may vote in
+    // other pools. Voting for your own application is not allowed.
     pub fn vote(env: Env, voter: Address, app_id: u64) {
         voter.require_auth();
-
-        let voted_key = DataKey::HasVoted(app_id, voter.clone());
-        let has_voted: bool = env.storage().instance().get(&voted_key).unwrap_or(false);
-        assert!(!has_voted, "Already voted");
 
         let mut app: Application = env
             .storage()
@@ -151,12 +151,26 @@ impl FundFlowContract {
             .get(&DataKey::Application(app_id))
             .expect("Application not found");
 
+        assert!(voter != app.applicant, "Cannot vote for your own application");
+
+        let voted_key = DataKey::HasVoted(app.pool_id, voter.clone());
+        let has_voted: bool = env.storage().instance().get(&voted_key).unwrap_or(false);
+        assert!(!has_voted, "Already voted in this pool");
+
         app.votes += 1;
 
         env.storage().instance().set(&DataKey::Application(app_id), &app);
         env.storage().instance().set(&voted_key, &true);
 
         env.events().publish((Symbol::new(&env, "voted"),), app_id);
+    }
+
+    // Whether a wallet has already used its one vote in a pool.
+    pub fn has_voted(env: Env, pool_id: u64, voter: Address) -> bool {
+        env.storage()
+            .instance()
+            .get(&DataKey::HasVoted(pool_id, voter))
+            .unwrap_or(false)
     }
 
     // Approve and distribute funds to an applicant
@@ -514,7 +528,7 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "Already voted")]
+    #[should_panic(expected = "Already voted in this pool")]
     fn test_vote_prevents_double_vote() {
         let env = Env::default();
         env.mock_all_auths();
@@ -532,6 +546,78 @@ mod tests {
         let voter = Address::generate(&env);
         client.vote(&voter, &app_id);
         client.vote(&voter, &app_id);
+    }
+
+    #[test]
+    #[should_panic(expected = "Already voted in this pool")]
+    fn test_vote_prevents_second_vote_on_other_application_in_same_pool() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let client = deploy_contract(&env);
+        let creator = Address::generate(&env);
+        let applicant1 = Address::generate(&env);
+        let applicant2 = Address::generate(&env);
+        let (_token, token_addr) = create_mock_token(&env, &creator);
+
+        let pool_id = create_pool_with_defaults(&client, &env, &creator, &token_addr);
+
+        let proposal: String = "First proposal".into_val(&env);
+        let app_id1 = client.apply(&pool_id, &applicant1, &proposal, &50_000_000_i128);
+        let proposal2: String = "Second proposal".into_val(&env);
+        let app_id2 = client.apply(&pool_id, &applicant2, &proposal2, &50_000_000_i128);
+
+        let voter = Address::generate(&env);
+        client.vote(&voter, &app_id1);
+        // One vote per wallet per pool: a different application in the
+        // same pool is still a second vote.
+        client.vote(&voter, &app_id2);
+    }
+
+    #[test]
+    fn test_vote_allowed_in_different_pools() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let client = deploy_contract(&env);
+        let creator = Address::generate(&env);
+        let applicant = Address::generate(&env);
+        let (_token, token_addr) = create_mock_token(&env, &creator);
+
+        let pool_id1 = create_pool_with_defaults(&client, &env, &creator, &token_addr);
+        let pool_id2 = create_pool_with_defaults(&client, &env, &creator, &token_addr);
+
+        let proposal: String = "A proposal".into_val(&env);
+        let app_id1 = client.apply(&pool_id1, &applicant, &proposal, &50_000_000_i128);
+        let app_id2 = client.apply(&pool_id2, &applicant, &proposal, &50_000_000_i128);
+
+        let voter = Address::generate(&env);
+        client.vote(&voter, &app_id1);
+        client.vote(&voter, &app_id2);
+
+        assert!(client.has_voted(&pool_id1, &voter));
+        assert!(client.has_voted(&pool_id2, &voter));
+        assert_eq!(client.get_application(&app_id1).votes, 1);
+        assert_eq!(client.get_application(&app_id2).votes, 1);
+    }
+
+    #[test]
+    #[should_panic(expected = "Cannot vote for your own application")]
+    fn test_vote_prevents_self_vote() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let client = deploy_contract(&env);
+        let creator = Address::generate(&env);
+        let applicant = Address::generate(&env);
+        let (_token, token_addr) = create_mock_token(&env, &creator);
+
+        let pool_id = create_pool_with_defaults(&client, &env, &creator, &token_addr);
+
+        let proposal: String = "My own proposal".into_val(&env);
+        let app_id = client.apply(&pool_id, &applicant, &proposal, &50_000_000_i128);
+
+        client.vote(&applicant, &app_id);
     }
 
     #[test]
