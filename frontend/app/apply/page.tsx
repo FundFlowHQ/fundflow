@@ -4,7 +4,8 @@ import RequireWallet from '@/components/RequireWallet';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import * as StellarSdk from '@stellar/stellar-sdk';
-import { useWallet, signTransaction } from '@/lib/wallet';
+import { useWallet, signTransaction, describeSignError } from '@/lib/wallet';
+import { checkWalletFunding } from '@/lib/stellar';
 import { submitApplication, notifyGrantEvent } from '@/lib/api';
 import { uploadToIPFS } from '@/lib/ipfs';
 import MarkdownPreview from '@/components/MarkdownPreview';
@@ -114,6 +115,21 @@ function ApplyForm() {
     setIpfsStatus(null);
 
     try {
+      // Verify the wallet can pay the fee before anything else, so an
+      // unfunded wallet is told to fund first instead of getting a
+      // guessed pool error after submission.
+      const funding = await checkWalletFunding(address);
+      if (funding.status === 'unfunded') {
+        throw new Error(
+          'Your wallet has no testnet XLM yet, so it cannot pay the transaction fee. Fund it for free at friendbot.stellar.org (paste your wallet address), wait a few seconds, then submit again. Your draft is saved.'
+        );
+      }
+      if (funding.status === 'funded' && funding.balanceXlm <= 1.01) {
+        throw new Error(
+          `Your wallet balance is ${funding.balanceXlm.toLocaleString('en-US', { maximumFractionDigits: 7 })} XLM, which leaves nothing above the 1 XLM account reserve to pay the network fee. Fund your wallet for free at friendbot.stellar.org, then submit again. Your draft is saved.`
+        );
+      }
+
       // Upload proposal to IPFS (optional; skipped without Pinata keys)
       setIpfsStatus('Uploading proposal to IPFS...');
       const ipfsHash = await uploadToIPFS(
@@ -134,7 +150,7 @@ function ApplyForm() {
         ipfs_hash: ipfsHash || undefined,
       });
       if (!result?.xdr) {
-        throw new Error('Failed to prepare application transaction. The pool may be closed, past its deadline, or the amount exceeds its balance.');
+        throw new Error('The server responded without a transaction to sign, so nothing was sent. Try again; if it keeps happening, report this message.');
       }
 
       const signResult: any = await signTransaction(result.xdr, {
@@ -142,14 +158,17 @@ function ApplyForm() {
         address,
       });
       if (!signResult || signResult.error) {
-        throw new Error('Transaction signing was cancelled or failed.');
+        throw new Error(describeSignError(signResult?.error));
       }
       const signedXdr = signResult.signedTxXdr || signResult.signedXDR;
       const server = new StellarSdk.rpc.Server(SOROBAN_RPC_URL);
       const signedTx = StellarSdk.TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
       const sendResult = await server.sendTransaction(signedTx);
       if (sendResult.status === 'ERROR') {
-        throw new Error('Transaction failed to submit.');
+        const code = (sendResult as any).errorResult?.result?.()?.code?.();
+        throw new Error(
+          `The Stellar network rejected the signed transaction${code ? ` (${code})` : ''}. Nothing was recorded; check your wallet is on Testnet with enough XLM for the fee, then try again.`
+        );
       }
       let getResult = await server.getTransaction(sendResult.hash);
       let attempts = 0;
@@ -159,7 +178,9 @@ function ApplyForm() {
         attempts++;
       }
       if (getResult.status !== 'SUCCESS') {
-        throw new Error('Transaction did not complete successfully.');
+        throw new Error(
+          `The transaction did not complete (network status: ${getResult.status}). Check the pool page before resubmitting, in case it landed late.`
+        );
       }
 
       if (draftKey) window.localStorage.removeItem(draftKey);
