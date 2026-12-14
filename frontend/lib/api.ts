@@ -332,50 +332,244 @@ export interface EscrowStatus {
 /** Whether Trustless Work milestone escrow is enabled on the backend. */
 export async function getEscrowStatus(): Promise<EscrowStatus | null> {
   try {
-    const { data } = await api.get('/escrow/status');
+    const { data } = await api.get('/escrow/status', { timeout: 90_000 });
     return data;
   } catch {
     return null;
   }
 }
 
-export interface MilestoneEscrowResult {
-  unsignedTransaction?: string;
-  contractId?: string;
-  error?: string;
-  [key: string]: unknown;
-}
+export type EscrowMilestoneState =
+  | 'pending'
+  | 'evidence_submitted'
+  | 'approved'
+  | 'rejected'
+  | 'released'
+  | 'disputed'
+  | 'resolved';
 
-/** Build an unsigned Trustless Work milestone-escrow deploy XDR. */
-export async function createMilestoneEscrow(payload: {
-  signer: string;
-  receiver: string;
-  title: string;
+export interface EscrowMilestone {
   description: string;
   amount: number;
-  milestones: string[];
+  state: EscrowMilestoneState;
+  evidence: string | null;
+  evidenceAt: string | null;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  approvedAt: string | null;
+  releasedAt: string | null;
+  disputedAt: string | null;
+  resolvedAt: string | null;
+}
+
+export interface EscrowRecord {
   engagementId: string;
-}): Promise<MilestoneEscrowResult | null> {
+  contractId: string | null;
+  poolId: number;
+  applicationId: number | null;
+  title: string;
+  creator: string;
+  receiver: string;
+  disputeResolver: string;
+  totalAmount: number;
+  balance: number | null;
+  milestones: EscrowMilestone[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Escrow write helpers. All throw with the backend's verified reason
+ * (wrong wallet, no evidence yet, not approved, upstream Trustless
+ * Work message) instead of returning null for the UI to guess at.
+ * The 90s timeout covers the backend's ~50s cold start on Render.
+ */
+async function escrowPost<T>(
+  path: string,
+  payload: Record<string, unknown>,
+  action: string
+): Promise<T> {
   try {
     await authed();
-    const { data } = await api.post('/escrow/milestone', payload);
-    return data;
-  } catch (e: any) {
-    return { error: e?.response?.data?.error || 'Escrow request failed' };
+    const { data } = await api.post(path, payload, { timeout: 90_000 });
+    return data as T;
+  } catch (e) {
+    const err = e as { response?: unknown; request?: unknown; code?: string };
+    if (err?.response || err?.request || err?.code) {
+      throw new Error(
+        apiErrorMessage(e, `Could not ${action}. Nothing was sent; try again.`)
+      );
+    }
+    throw e;
   }
 }
 
-/** Submit a Freighter-signed escrow XDR via the backend. */
+async function escrowBuildTx(
+  path: string,
+  payload: Record<string, unknown>,
+  action: string
+): Promise<{ unsignedTransaction: string }> {
+  const data = await escrowPost<{ unsignedTransaction?: string }>(
+    path,
+    payload,
+    action
+  );
+  if (!data?.unsignedTransaction) {
+    throw new Error(
+      'The server responded without a transaction to sign, so nothing was sent. Try again; if it keeps happening, report this message.'
+    );
+  }
+  return { unsignedTransaction: data.unsignedTransaction };
+}
+
+/** Escrows recorded for a pool (synced from chain by the backend). */
+export async function getPoolEscrows(poolId: number): Promise<EscrowRecord[]> {
+  try {
+    const { data } = await api.get(`/escrow/pool/${poolId}`, {
+      timeout: 90_000,
+    });
+    return Array.isArray(data?.escrows) ? data.escrows : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Build unsigned multi-release escrow deploy XDR + create the record. */
+export async function createMultiReleaseEscrow(payload: {
+  poolId: number;
+  applicationId?: number;
+  receiver: string;
+  disputeResolver?: string;
+  title?: string;
+  milestones: { description: string; amount: number }[];
+}): Promise<{
+  unsignedTransaction: string;
+  engagementId: string;
+  record: EscrowRecord;
+}> {
+  const data = await escrowPost<{
+    unsignedTransaction?: string;
+    engagementId: string;
+    record: EscrowRecord;
+  }>('/escrow/multi-release', payload, 'create the escrow');
+  if (!data?.unsignedTransaction) {
+    throw new Error(
+      'The server responded without a transaction to sign, so no escrow was created. Try again.'
+    );
+  }
+  return { ...data, unsignedTransaction: data.unsignedTransaction };
+}
+
+/** Find the deployed contractId for an engagement after deploy lands. */
+export async function lookupEscrow(
+  engagementId: string
+): Promise<EscrowRecord> {
+  const data = await escrowPost<{ record: EscrowRecord }>(
+    '/escrow/lookup',
+    { engagementId },
+    'find the deployed escrow'
+  );
+  return data.record;
+}
+
+/** Read real escrow state back from chain; confirms an action landed. */
+export async function syncEscrow(contractId: string): Promise<EscrowRecord> {
+  const data = await escrowPost<{ record: EscrowRecord }>(
+    '/escrow/sync',
+    { contractId },
+    'refresh the escrow state'
+  );
+  return data.record;
+}
+
+export function buildEscrowFundTx(contractId: string, amount?: number) {
+  return escrowBuildTx(
+    '/escrow/multi-release/fund',
+    amount === undefined ? { contractId } : { contractId, amount },
+    'prepare the funding transaction'
+  );
+}
+
+export function buildEscrowEvidenceTx(
+  contractId: string,
+  milestoneIndex: number,
+  evidence: string
+) {
+  return escrowBuildTx(
+    '/escrow/multi-release/evidence',
+    { contractId, milestoneIndex, evidence },
+    'prepare the evidence transaction'
+  );
+}
+
+export function buildEscrowApproveTx(
+  contractId: string,
+  milestoneIndex: number
+) {
+  return escrowBuildTx(
+    '/escrow/multi-release/approve',
+    { contractId, milestoneIndex },
+    'prepare the approval transaction'
+  );
+}
+
+export function buildEscrowReleaseTx(
+  contractId: string,
+  milestoneIndex: number
+) {
+  return escrowBuildTx(
+    '/escrow/multi-release/release',
+    { contractId, milestoneIndex },
+    'prepare the release transaction'
+  );
+}
+
+export function buildEscrowDisputeTx(
+  contractId: string,
+  milestoneIndex: number
+) {
+  return escrowBuildTx(
+    '/escrow/multi-release/dispute',
+    { contractId, milestoneIndex },
+    'prepare the dispute transaction'
+  );
+}
+
+export function buildEscrowResolveTx(
+  contractId: string,
+  milestoneIndex: number,
+  distributions: { address: string; amount: number }[]
+) {
+  return escrowBuildTx(
+    '/escrow/multi-release/resolve',
+    { contractId, milestoneIndex, distributions },
+    'prepare the dispute resolution transaction'
+  );
+}
+
+/** Approver rejects evidence with a reason (no transaction needed). */
+export async function rejectEscrowEvidence(
+  contractId: string,
+  milestoneIndex: number,
+  reason: string
+): Promise<EscrowRecord> {
+  const data = await escrowPost<{ record: EscrowRecord }>(
+    '/escrow/multi-release/reject',
+    { contractId, milestoneIndex, reason },
+    'reject the evidence'
+  );
+  return data.record;
+}
+
+/** Submit a signed escrow XDR via the backend. Throws on failure. */
 export async function sendEscrowTransaction(
   signedXdr: string
-): Promise<MilestoneEscrowResult | null> {
-  try {
-    await authed();
-    const { data } = await api.post('/escrow/send', { signedXdr });
-    return data;
-  } catch (e: any) {
-    return { error: e?.response?.data?.error || 'Escrow submission failed' };
-  }
+): Promise<Record<string, unknown>> {
+  return escrowPost<Record<string, unknown>>(
+    '/escrow/send',
+    { signedXdr },
+    'submit the signed escrow transaction'
+  );
 }
 
 export interface ContributorProfile {

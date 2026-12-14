@@ -19,10 +19,12 @@ to their Stellar wallet. Best-fit tracks: **Open / Builder Tools** and
 - **Trustless Work** (escrow-as-a-service) — optional milestone escrow
   for approved grants (`backend/src/services/trustlessWork.ts`,
   `backend/src/routes/escrow.ts`, milestone panel on pool pages).
-  A creator locks USDC in a single-release escrow; the applicant marks
-  the milestone complete with evidence, the creator approves, and funds
-  release to the applicant. The API key is server-side only; writes
-  return unsigned XDRs signed in Freighter.
+  A creator locks USDC in a multi-release escrow (per-milestone
+  amounts); the applicant submits evidence, the creator reviews and
+  approves or rejects with a reason, and only then releases that
+  milestone. Disputes go to a named resolver. See `docs/ESCROW.md`.
+  The API key is server-side only; writes return unsigned XDRs signed
+  in Freighter.
 - **Stellar Horizon + Soroban RPC** — pool/application reads and
   transaction building in the backend.
 
@@ -37,9 +39,11 @@ Verified live on 2026-12-10:
   `https://dev.api.trustlesswork.com`). It remains env-gated in code:
   without `TRUSTLESS_WORK_API_KEY` and `TRUSTLESS_WORK_USDC_ISSUER`
   the escrow routes return 503 and the UI panel says escrow is not
-  enabled. One end-to-end testnet escrow (create -> fund -> applicant
-  marks milestone complete -> creator approves -> release) has **not**
-  been run yet; parties need testnet USDC trustlines and XLM for fees.
+  enabled. The full flow (create -> fund -> evidence -> approve/reject
+  -> release, plus dispute/resolve) is implemented and documented in
+  `docs/ESCROW.md`, but one live end-to-end testnet run with real
+  wallets has **not** been done yet; parties need testnet USDC
+  trustlines and XLM for fees.
 - **Postgres persistence is configured** (`GET /health` ->
   `"storage":"postgres"`), so contributor profiles, comments, email
   preferences, contributions, pledges, impact updates, retro
