@@ -34,6 +34,9 @@ function LoginInner() {
     error: walletError,
   } = useWallet();
   const [step, setStep] = useState<'idle' | 'connecting' | 'signing'>('idle');
+  // Only the clicked wallet shows Connecting/Waiting; the other
+  // button stays plain (disabled, but no loading label).
+  const [chosenWallet, setChosenWallet] = useState<WalletType | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
   const signedIn = Boolean(
@@ -55,6 +58,7 @@ function LoginInner() {
 
   const choose = async (type: WalletType) => {
     setLocalError(null);
+    setChosenWallet(type);
     try {
       setStep('connecting');
       await connect(type);
@@ -69,6 +73,7 @@ function LoginInner() {
       );
     } finally {
       setStep('idle');
+      setChosenWallet(null);
     }
   };
 
@@ -166,11 +171,14 @@ function LoginInner() {
                   key={type}
                   disabled={busy}
                   onClick={() => void choose(type)}
-                  className="w-full mb-2 rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-3 min-h-[44px] text-left font-medium hover:bg-gray-50 dark:hover:bg-neutral-800 disabled:opacity-50 transition-colors"
+                  aria-busy={chosenWallet === type && busy}
+                  className={`w-full mb-2 rounded-lg border border-gray-200 dark:border-gray-700 px-4 py-3 min-h-[44px] text-left font-medium hover:bg-gray-50 dark:hover:bg-neutral-800 transition-colors ${
+                    chosenWallet === type ? 'disabled:opacity-50' : ''
+                  }`}
                 >
-                  {step === 'connecting'
+                  {chosenWallet === type && step === 'connecting'
                     ? 'Connecting…'
-                    : step === 'signing'
+                    : chosenWallet === type && step === 'signing'
                       ? 'Waiting for signature…'
                       : `Connect ${WALLET_LABELS[type]}`}
                 </button>

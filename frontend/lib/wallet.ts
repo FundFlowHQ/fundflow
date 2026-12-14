@@ -72,6 +72,9 @@ interface WalletStore {
   walletType: WalletType;
   isConnected: boolean;
   isConnecting: boolean;
+  /** Which wallet is currently connecting (null when idle), so only
+   *  the clicked wallet's button shows a loading state. */
+  connectingWallet: WalletType | null;
   error: string | null;
   /**
    * Address + wallet from the last explicit connect, persisted to
@@ -168,6 +171,7 @@ export const useWallet = create<WalletStore>()(
       walletType: 'freighter',
       isConnected: false,
       isConnecting: false,
+      connectingWallet: null,
       error: null,
       persistedAddress: null,
       persistedWalletType: null,
@@ -184,7 +188,7 @@ export const useWallet = create<WalletStore>()(
             ? requested
             : get().persistedWalletType ?? 'freighter';
         const generation = ++walletGeneration;
-        set({ isConnecting: true, error: null });
+        set({ isConnecting: true, connectingWallet: walletType, error: null });
         try {
           const address =
             walletType === 'xbull'
@@ -198,6 +202,7 @@ export const useWallet = create<WalletStore>()(
             persistedWalletType: walletType,
             isConnected: true,
             isConnecting: false,
+            connectingWallet: null,
             restoreChecked: true,
           });
         } catch (e: unknown) {
@@ -205,6 +210,7 @@ export const useWallet = create<WalletStore>()(
           set({
             error: e instanceof Error ? e.message : 'Connection failed',
             isConnecting: false,
+            connectingWallet: null,
           });
         }
       },
@@ -221,6 +227,7 @@ export const useWallet = create<WalletStore>()(
           persistedWalletType: null,
           isConnected: false,
           isConnecting: false,
+          connectingWallet: null,
           error: null,
         });
       },

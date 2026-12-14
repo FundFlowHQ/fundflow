@@ -21,7 +21,7 @@ export default function Navbar({
 }: {
   onMenuToggle: () => void;
 }) {
-  const { address, walletType, isConnected, isConnecting, connect, disconnect, error: walletError } = useWallet();
+  const { address, walletType, isConnected, isConnecting, connectingWallet, connect, disconnect, error: walletError } = useWallet();
   const [walletMenuOpen, setWalletMenuOpen] = useState(false);
 
   const { data: balance, isLoading: balanceLoading, refetch: refetchBalance } = useQuery({
@@ -122,7 +122,9 @@ export default function Navbar({
                   aria-haspopup="menu"
                   className="text-sm px-4 py-2 min-h-[44px] whitespace-nowrap rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
                 >
-                  {isConnecting ? 'Connecting...' : 'Connect wallet'}
+                  {isConnecting && connectingWallet
+                    ? `Connecting ${WALLET_LABELS[connectingWallet]}...`
+                    : 'Connect wallet'}
                 </button>
                 {walletMenuOpen && (
                   <div role="menu" className="absolute right-0 mt-2 w-48 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-lg z-50 p-1">
@@ -134,9 +136,13 @@ export default function Navbar({
                           setWalletMenuOpen(false);
                           void connect(type);
                         }}
+                        disabled={isConnecting}
+                        aria-busy={connectingWallet === type}
                         className="w-full text-left text-sm px-3 py-2.5 min-h-[44px] rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
                       >
-                        Connect {WALLET_LABELS[type]}
+                        {connectingWallet === type
+                          ? 'Connecting...'
+                          : `Connect ${WALLET_LABELS[type]}`}
                       </button>
                     ))}
                   </div>
