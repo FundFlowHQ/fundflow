@@ -257,6 +257,68 @@ export async function getApplication(appId: number) {
   }
 }
 
+/**
+ * True only when an error is the contract's duplicate-vote rejection
+ * ("Already voted" on the deployed contract, "Already voted in this
+ * pool" in current source). Simulation/prepare errors carry the panic
+ * message, so match on it rather than guessing from a generic failure.
+ */
+export function isAlreadyVotedError(e: unknown): boolean {
+  const message = e instanceof Error ? e.message : String(e ?? '');
+  return message.includes('Already voted');
+}
+
+/**
+ * Find the application in `poolId` this wallet has already voted for,
+ * or null if it has not voted in the pool.
+ *
+ * The deployed contract keys its vote record by (application, voter)
+ * and exposes no has_voted read, so the only on-chain evidence is
+ * simulation: simulating vote(voter, appId) for an application the
+ * wallet already voted on fails with the contract's "Already voted"
+ * rejection, while a fresh vote simulates cleanly. The simulation is
+ * read-only — nothing is submitted. A simulation that fails for any
+ * other reason proves nothing about voting, so it is ignored here
+ * rather than reported as a duplicate vote.
+ */
+export async function findVotedApplicationInPool(
+  poolId: number,
+  voter: string
+): Promise<number | null> {
+  const applications = await getPoolApplications(poolId);
+  if (applications.length === 0) return null;
+
+  const contract = new StellarSdk.Contract(getContractId());
+  const account = await server.getAccount(process.env.ADMIN_ADDRESS || '');
+
+  for (const app of applications) {
+    const appId = Number((app as any).id);
+    if (!Number.isSafeInteger(appId) || appId <= 0) continue;
+    const tx = new StellarSdk.TransactionBuilder(account, {
+      fee: StellarSdk.BASE_FEE,
+      networkPassphrase: NETWORK_PASSPHRASE,
+    })
+      .addOperation(
+        contract.call(
+          'vote',
+          StellarSdk.nativeToScVal(voter, { type: 'address' }),
+          StellarSdk.nativeToScVal(appId, { type: 'u64' })
+        )
+      )
+      .setTimeout(30)
+      .build();
+
+    const result = await server.simulateTransaction(tx);
+    if (
+      StellarSdk.rpc.Api.isSimulationError(result) &&
+      isAlreadyVotedError((result as any).error)
+    ) {
+      return appId;
+    }
+  }
+  return null;
+}
+
 async function buildContractTransaction(params: {
   caller: string;
   method: string;
