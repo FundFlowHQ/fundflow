@@ -40,6 +40,8 @@ pub enum DataKey {
     PoolApplications(u64),
     // (pool_id, voter): one vote per wallet per pool.
     HasVoted(u64, Address),
+    // (pool_id, applicant): one application per wallet per pool.
+    HasApplied(u64, Address),
 }
 
 #[contract]
@@ -88,7 +90,9 @@ impl FundFlowContract {
         pool_id
     }
 
-    // Apply for a grant
+    // Apply for a grant. One application per wallet per pool: a wallet
+    // that already applied to this pool cannot apply again here, but
+    // may apply to other pools.
     pub fn apply(
         env: Env,
         pool_id: u64,
@@ -108,13 +112,17 @@ impl FundFlowContract {
         assert!(env.ledger().timestamp() < pool.deadline, "Deadline passed");
         assert!(amount_requested <= pool.remaining_amount, "Amount exceeds pool balance");
 
+        let applied_key = DataKey::HasApplied(pool_id, applicant.clone());
+        let has_applied: bool = env.storage().instance().get(&applied_key).unwrap_or(false);
+        assert!(!has_applied, "Already applied to this pool");
+
         let count: u64 = env.storage().instance().get(&DataKey::AppCount).unwrap_or(0);
         let app_id = count + 1;
 
         let application = Application {
             id: app_id,
             pool_id,
-            applicant,
+            applicant: applicant.clone(),
             proposal,
             votes: 0,
             is_approved: false,
@@ -132,10 +140,19 @@ impl FundFlowContract {
         env.storage().instance().set(&DataKey::Application(app_id), &application);
         env.storage().instance().set(&DataKey::AppCount, &app_id);
         env.storage().instance().set(&DataKey::PoolApplications(pool_id), &apps);
+        env.storage().instance().set(&applied_key, &true);
 
         env.events().publish((Symbol::new(&env, "applied"),), app_id);
 
         app_id
+    }
+
+    // Whether a wallet has already applied to a pool.
+    pub fn has_applied(env: Env, pool_id: u64, applicant: Address) -> bool {
+        env.storage()
+            .instance()
+            .get(&DataKey::HasApplied(pool_id, applicant))
+            .unwrap_or(false)
     }
 
     // Vote on an application. One vote per wallet per pool: the wallet
@@ -437,8 +454,9 @@ mod tests {
         let proposal: String = "Proposal 1".into_val(&env);
         let app_id1 = client.apply(&pool_id, &applicant, &proposal, &50_000_000_i128);
 
+        let applicant2 = Address::generate(&env);
         let proposal2: String = "Proposal 2".into_val(&env);
-        let app_id2 = client.apply(&pool_id, &applicant, &proposal2, &50_000_000_i128);
+        let app_id2 = client.apply(&pool_id, &applicant2, &proposal2, &50_000_000_i128);
 
         let app_ids = client.get_pool_applications(&pool_id);
         assert_eq!(app_ids.len(), 2);
@@ -474,6 +492,48 @@ mod tests {
 
         let proposal: String = "No pool exists".into_val(&env);
         client.apply(&999, &applicant, &proposal, &100_000_000_i128);
+    }
+
+    #[test]
+    #[should_panic(expected = "Already applied to this pool")]
+    fn test_apply_rejects_second_application_same_pool() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let client = deploy_contract(&env);
+        let creator = Address::generate(&env);
+        let applicant = Address::generate(&env);
+        let (_token, token_addr) = create_mock_token(&env, &creator);
+
+        let pool_id = create_pool_with_defaults(&client, &env, &creator, &token_addr);
+
+        let proposal: String = "First proposal".into_val(&env);
+        client.apply(&pool_id, &applicant, &proposal, &50_000_000_i128);
+        assert!(client.has_applied(&pool_id, &applicant));
+
+        let proposal2: String = "Second proposal".into_val(&env);
+        client.apply(&pool_id, &applicant, &proposal2, &50_000_000_i128);
+    }
+
+    #[test]
+    fn test_apply_allowed_in_different_pools() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let client = deploy_contract(&env);
+        let creator = Address::generate(&env);
+        let applicant = Address::generate(&env);
+        let (_token, token_addr) = create_mock_token(&env, &creator);
+
+        let pool_id1 = create_pool_with_defaults(&client, &env, &creator, &token_addr);
+        let pool_id2 = create_pool_with_defaults(&client, &env, &creator, &token_addr);
+
+        let proposal: String = "A proposal".into_val(&env);
+        client.apply(&pool_id1, &applicant, &proposal, &50_000_000_i128);
+        client.apply(&pool_id2, &applicant, &proposal, &50_000_000_i128);
+
+        assert!(client.has_applied(&pool_id1, &applicant));
+        assert!(client.has_applied(&pool_id2, &applicant));
     }
 
     // ── vote tests ─────────────────────────────────────────────────────
@@ -713,8 +773,9 @@ mod tests {
         let proposal1: String = "Proposal 1".into_val(&env);
         let app_id1 = client.apply(&pool_id, &applicant, &proposal1, &600_000_000_i128);
 
+        let applicant2 = Address::generate(&env);
         let proposal2: String = "Proposal 2".into_val(&env);
-        let app_id2 = client.apply(&pool_id, &applicant, &proposal2, &600_000_000_i128);
+        let app_id2 = client.apply(&pool_id, &applicant2, &proposal2, &600_000_000_i128);
 
         client.distribute(&creator, &app_id1);
         client.distribute(&creator, &app_id2);

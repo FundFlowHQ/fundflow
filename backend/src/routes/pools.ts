@@ -6,6 +6,7 @@ import {
   buildWithdrawTransaction,
   getPoolApplications,
   findVotedApplicationInPool,
+  findOwnApplicationInPool,
   isSupportedToken,
   SUPPORTED_TOKENS,
   txBuildErrorResponse,
@@ -74,6 +75,24 @@ router.get('/:id/vote-status', async (req: Request, res: Response) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Failed to check vote status' });
+  }
+});
+
+// GET /pools/:id/application-status?applicant=<address> — has this
+// wallet already applied to this pool, and with which application?
+// Lets the UI block the Apply button across browsers/devices, instead
+// of only remembering applications in localStorage.
+router.get('/:id/application-status', async (req: Request, res: Response) => {
+  try {
+    const poolId = positiveIntId(req.params.id);
+    if (!poolId) return res.status(400).json({ error: 'Valid pool id required' });
+    const applicant = typeof req.query.applicant === 'string' ? req.query.applicant : '';
+    if (!applicant) return res.status(400).json({ error: 'Applicant address required' });
+    const applicationId = await findOwnApplicationInPool(poolId, applicant);
+    res.json({ hasApplied: applicationId !== null, applicationId });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to check application status' });
   }
 });
 
