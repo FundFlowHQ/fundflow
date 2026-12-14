@@ -19,7 +19,7 @@ import ConfirmTransactionModal, {
   TxModalStatus,
 } from '@/components/ConfirmTransactionModal';
 import { ApplicationStatusBadge, PoolStatusBadge } from '@/components/StatusBadge';
-import { useWallet, signTransaction } from '@/lib/wallet';
+import { useWallet, signTransaction, describeSignError } from '@/lib/wallet';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { SkeletonDetail } from '@/components/Skeleton';
 import { StellarLink } from '@/components/StellarLink';
@@ -187,14 +187,17 @@ export default function PoolDetailPage() {
       address,
     });
     if (!signResult || (signResult as any).error) {
-      throw new Error('Transaction signing was cancelled or failed.');
+      throw new Error(describeSignError((signResult as any)?.error));
     }
     const signedXdr = (signResult as any).signedTxXdr || (signResult as any).signedXDR;
     const server = new StellarSdk.rpc.Server(SOROBAN_RPC_URL);
     const signedTx = StellarSdk.TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
     const sendResult = await server.sendTransaction(signedTx);
     if (sendResult.status === 'ERROR') {
-      throw new Error('Transaction failed to submit.');
+      const code = (sendResult as any).errorResult?.result?.()?.code?.();
+      throw new Error(
+        `The Stellar network rejected the signed transaction${code ? ` (${code})` : ''}. Nothing was recorded; check your wallet is on Testnet with enough XLM for the fee, then try again.`
+      );
     }
     let getResult = await server.getTransaction(sendResult.hash);
     let attempts = 0;
@@ -204,7 +207,9 @@ export default function PoolDetailPage() {
       attempts++;
     }
     if (getResult.status !== 'SUCCESS') {
-      throw new Error('Transaction did not complete successfully.');
+      throw new Error(
+        `The transaction did not complete (network status: ${getResult.status}). Refresh this page before retrying, in case it landed late.`
+      );
     }
     return sendResult.hash;
   }
@@ -216,7 +221,7 @@ export default function PoolDetailPage() {
     setTxHash(null);
     try {
       const xdr = await pendingTx.buildXdr();
-      if (!xdr) throw new Error('Failed to prepare transaction.');
+      if (!xdr) throw new Error('The server responded without a transaction to sign, so nothing was sent. Try again; if it keeps happening, report this message.');
       const hash = await signAndSubmit(xdr);
       setTxHash(hash);
       setTxStatus('success');
