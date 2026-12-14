@@ -8,6 +8,7 @@ import {
   findVotedApplicationInPool,
   isSupportedToken,
   SUPPORTED_TOKENS,
+  txBuildErrorResponse,
 } from '../services/stellar';
 import { serializeBigInts, positiveIntId } from '../services/serialize';
 
@@ -121,7 +122,8 @@ router.post('/', async (req: Request, res: Response) => {
     res.json({ xdr });
   } catch (e) {
     console.error('createPool error:', e);
-    res.status(500).json({ error: 'Failed to build create pool transaction' });
+    const { status, body } = txBuildErrorResponse(e, 'Failed to build create pool transaction');
+    res.status(status).json(body);
   }
 });
 
@@ -141,7 +143,8 @@ router.post('/:id/withdraw', async (req: Request, res: Response) => {
     res.json({ xdr });
   } catch (e) {
     console.error('withdrawPool error:', e);
-    res.status(500).json({ error: 'Failed to build withdraw transaction' });
+    const { status, body } = txBuildErrorResponse(e, 'Failed to build withdraw transaction');
+    res.status(status).json(body);
   }
 });
 

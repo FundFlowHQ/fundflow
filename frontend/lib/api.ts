@@ -46,31 +46,56 @@ export async function getApplications(poolId: number): Promise<Application[]> {
   }
 }
 
+/**
+ * POST a transaction-build request and return its unsigned XDR.
+ * Throws with the backend's verified reason (unfunded wallet, closed
+ * pool, amount too large, ...) instead of swallowing the failure into
+ * null, which forced callers to guess at a cause. The 90s timeout
+ * covers the backend's ~50s cold start on Render.
+ */
+async function postTx(
+  path: string,
+  payload: Record<string, unknown>,
+  action: string
+): Promise<{ xdr: string }> {
+  try {
+    const { data } = await api.post(path, payload, { timeout: 90_000 });
+    if (!data?.xdr) {
+      throw new Error(
+        `The server responded without a transaction to sign, so nothing was sent. Try again; if it keeps happening, report this message.`
+      );
+    }
+    return data;
+  } catch (e) {
+    const err = e as { response?: unknown; request?: unknown; code?: string };
+    if (err?.response || err?.request || err?.code) {
+      throw new Error(
+        apiErrorMessage(e, `Could not ${action}. Try again in a moment.`)
+      );
+    }
+    throw e;
+  }
+}
+
 export async function createPool(payload: {
   name: string;
   description: string;
   amount: number;
   deadline: number;
   creator: string;
-}): Promise<{ xdr: string } | null> {
-  try {
-    const { data } = await api.post('/pools', payload);
-    return data;
-  } catch {
-    return null;
-  }
+}): Promise<{ xdr: string }> {
+  return postTx('/pools', payload, 'prepare the create-pool transaction');
 }
 
 export async function withdrawPool(
   poolId: number,
   caller: string
-): Promise<{ xdr: string } | null> {
-  try {
-    const { data } = await api.post(`/pools/${poolId}/withdraw`, { caller });
-    return data;
-  } catch {
-    return null;
-  }
+): Promise<{ xdr: string }> {
+  return postTx(
+    `/pools/${poolId}/withdraw`,
+    { caller },
+    'prepare the withdraw transaction'
+  );
 }
 
 export async function submitApplication(payload: {
@@ -79,13 +104,8 @@ export async function submitApplication(payload: {
   proposal: string;
   amount_requested: number;
   ipfs_hash?: string;
-}): Promise<{ xdr: string } | null> {
-  try {
-    const { data } = await api.post('/applications', payload);
-    return data?.xdr ? data : null;
-  } catch {
-    return null;
-  }
+}): Promise<{ xdr: string }> {
+  return postTx('/applications', payload, 'prepare the application transaction');
 }
 
 /**
@@ -97,15 +117,12 @@ export async function submitApplication(payload: {
 export async function voteOnApplication(
   appId: number,
   voter: string
-): Promise<{ xdr: string } | null> {
-  try {
-    const { data } = await api.post(`/applications/${appId}/vote`, { voter });
-    return data?.xdr ? data : null;
-  } catch (e: any) {
-    const message = e?.response?.data?.error;
-    if (typeof message === 'string' && message) throw new Error(message);
-    return null;
-  }
+): Promise<{ xdr: string }> {
+  return postTx(
+    `/applications/${appId}/vote`,
+    { voter },
+    'prepare the vote transaction'
+  );
 }
 
 /**
@@ -136,13 +153,12 @@ export async function getPoolVoteStatus(
 export async function distributeFunds(
   appId: number,
   caller: string
-): Promise<{ xdr: string } | null> {
-  try {
-    const { data } = await api.post(`/applications/${appId}/distribute`, { caller });
-    return data?.xdr ? data : null;
-  } catch {
-    return null;
-  }
+): Promise<{ xdr: string }> {
+  return postTx(
+    `/applications/${appId}/distribute`,
+    { caller },
+    'prepare the distribute transaction'
+  );
 }
 
 export type GrantEventType =
@@ -165,12 +181,18 @@ export async function notifyGrantEvent(
 function apiErrorMessage(e: unknown, fallback: string): string {
   const err = e as {
     response?: { data?: { error?: string } };
+    request?: unknown;
     code?: string;
     message?: string;
   };
+  // The backend's own verified reason wins over any local guess.
   if (err?.response?.data?.error) return err.response.data.error;
-  if (err?.code === 'ECONNABORTED')
-    return 'The backend took too long to respond. Wait a moment and try again.';
+  if (err?.code === 'ECONNABORTED') {
+    return 'The FundFlow server took too long to respond — it may still be waking up (the first request can take about a minute). Nothing was sent; wait a moment and try again.';
+  }
+  if (err?.request || err?.code === 'ERR_NETWORK') {
+    return `Could not reach the FundFlow server — it may be waking up (the first request can take about a minute) or your connection dropped. Nothing was sent; wait a moment and try again.${err?.message ? ` (Detail: ${err.message})` : ''}`;
+  }
   if (err?.message && err.message !== 'Wallet connection required')
     return err.message;
   return fallback;
@@ -422,8 +444,8 @@ export interface ImpactUpdate { id:number; appId:number; author:string; title:st
 export interface RetroNomination { id:number; nominator:string; title:string; description:string; link:string; beneficiary:string; createdAt:string }
 export interface SplitConfig { poolId:number; owner:string; entries:{address:string;label:string;percent:number}[]; updatedAt:string }
 
-export async function buildContribution(poolId:number, donor:string, amountXlm:number): Promise<{xdr:string;recipient:string;note:string}|null> {
-  try { const {data}=await api.post(`/funding/pools/${poolId}/contribute`,{donor,amountXlm}); return data?.xdr?data:null; } catch { return null; }
+export async function buildContribution(poolId:number, donor:string, amountXlm:number): Promise<{xdr:string;recipient:string;note:string}> {
+  return postTx(`/funding/pools/${poolId}/contribute`, {donor, amountXlm}, 'prepare the contribution transaction') as Promise<{xdr:string;recipient:string;note:string}>;
 }
 export async function recordContribution(payload:{poolId:number;donor:string;amountXlm:number;txHash?:string}): Promise<Contribution|null> {
   try { await authed(); const {data}=await api.post('/funding/contributions',payload); return data; } catch { return null; }
