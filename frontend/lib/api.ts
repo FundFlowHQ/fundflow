@@ -88,7 +88,12 @@ export async function submitApplication(payload: {
   }
 }
 
-/** Build an unsigned vote transaction XDR for the voter to sign in Freighter. */
+/**
+ * Build an unsigned vote transaction XDR for the voter to sign.
+ * Throws with the backend's verified reason when the vote is not
+ * allowed (already voted in this pool / own application), so the UI
+ * can show that exact cause instead of a generic failure.
+ */
 export async function voteOnApplication(
   appId: number,
   voter: string
@@ -96,6 +101,32 @@ export async function voteOnApplication(
   try {
     const { data } = await api.post(`/applications/${appId}/vote`, { voter });
     return data?.xdr ? data : null;
+  } catch (e: any) {
+    const message = e?.response?.data?.error;
+    if (typeof message === 'string' && message) throw new Error(message);
+    return null;
+  }
+}
+
+/**
+ * Has this wallet used its one vote in this pool, and on which
+ * application? Null when the check itself could not be completed —
+ * the UI then falls back to its local record and the backend still
+ * enforces the rule when a vote is attempted.
+ */
+export async function getPoolVoteStatus(
+  poolId: number,
+  voter: string
+): Promise<{ hasVoted: boolean; votedApplicationId: number | null } | null> {
+  try {
+    const { data } = await api.get(`/pools/${poolId}/vote-status`, {
+      params: { voter },
+    });
+    return {
+      hasVoted: data?.hasVoted === true,
+      votedApplicationId:
+        typeof data?.votedApplicationId === 'number' ? data.votedApplicationId : null,
+    };
   } catch {
     return null;
   }
