@@ -542,7 +542,7 @@ export default function PoolDetailPage() {
         )}
       </div>
 
-      <MilestoneEscrow poolId={poolId} poolName={pool.name} />
+      <MilestoneEscrow poolId={poolId} poolName={pool.name} creator={pool.creator} applications={applications} />
       <PoolFunding poolId={poolId} creator={pool.creator} />
 
       {applications.length > 0 && (

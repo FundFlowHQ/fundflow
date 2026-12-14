@@ -47,8 +47,10 @@ audit a pool's balance and payouts.
   unreachable, the estimate is hidden rather than guessed.
 - **Trustless Work** (escrow-as-a-service) — optional milestone escrow
   for approved grants: instead of paying out immediately, a pool creator
-  can lock USDC in a Trustless Work single-release escrow that releases
-  to the applicant only after their milestone is completed and approved
+  can lock USDC in a Trustless Work multi-release escrow: each milestone
+  has its own amount and releases only after the applicant submits
+  evidence (repo/demo/report link) and the creator reviews and approves
+  it — never on the applicant's word alone (see `docs/ESCROW.md`)
   (`backend/src/services/trustlessWork.ts`, `/escrow/*` API, milestone
   panel on each pool page). The API key stays server-side; every write
   returns an unsigned XDR signed in Freighter. Disabled gracefully when
@@ -253,11 +255,17 @@ Open http://localhost:3000 in your browser.
 | POST | `/applications/:id/distribute` | Distribute funds |
 | GET | `/prices/xlm` | Latest XLM/USD from the Reflector oracle (`priceUsd: null` if unavailable) |
 | GET | `/escrow/status` | Whether Trustless Work milestone escrow is configured |
-| POST | `/escrow/milestone` | Build unsigned Trustless Work escrow deploy XDR (503 if not configured) |
-| POST | `/escrow/fund` | Build unsigned escrow funding XDR |
-| POST | `/escrow/milestone-status` | Build unsigned milestone-completed XDR (applicant) |
-| POST | `/escrow/approve` | Build unsigned milestone-approval XDR (creator) |
-| POST | `/escrow/release` | Build unsigned release-funds XDR |
+| GET | `/escrow/pool/:poolId` | Escrows for a pool, synced from chain |
+| POST | `/escrow/multi-release` | Build unsigned multi-release escrow deploy XDR (503 if not configured) |
+| POST | `/escrow/lookup` | Attach deployed contractId by engagementId |
+| POST | `/escrow/multi-release/fund` | Build unsigned escrow funding XDR (creator) |
+| POST | `/escrow/multi-release/evidence` | Build unsigned evidence-submission XDR (applicant) |
+| POST | `/escrow/multi-release/reject` | Reject evidence with a reason (creator) |
+| POST | `/escrow/multi-release/approve` | Build unsigned approval XDR (creator; evidence required) |
+| POST | `/escrow/multi-release/release` | Build unsigned milestone-release XDR (creator; approval required) |
+| POST | `/escrow/multi-release/dispute` | Build unsigned dispute XDR (creator/applicant) |
+| POST | `/escrow/multi-release/resolve` | Build unsigned dispute-resolution XDR (resolver) |
+| POST | `/escrow/sync` | Sync escrow record from on-chain state |
 | POST | `/escrow/send` | Submit a Freighter-signed escrow XDR |
 | GET | `/leaderboard` | Top funded contributors / active pools |
 | GET | `/notifications/status` | Whether Resend email notifications are configured |
@@ -353,8 +361,10 @@ cargo test
   self-hosted backends still need their own API key and testnet USDC
   issuer (see above), without which the escrow panel reports itself
   disabled. Escrow parties need a USDC trustline and testnet XLM for
-  fees. The escrow flow still needs a live end-to-end testnet
-  verification (deploy -> fund -> complete -> approve -> release).
+  fees. The full multi-release flow (create -> fund -> evidence ->
+  approve/reject -> release, plus disputes) is implemented; it still
+  needs a live end-to-end testnet verification with real wallets
+  (step-by-step script in `docs/ESCROW.md`).
 - Email notifications are configured on the hosted backend via Resend
   (verified 2026-12-10), but the onboarding sender only delivers to
   the maintainer's signup email until a custom domain is verified.
