@@ -174,7 +174,7 @@ export default function Sidebar({
 }) {
   const pathname = usePathname();
   const active = activeHref(pathname);
-  const { address, isConnected, isConnecting, connect, disconnect } =
+  const { address, isConnected, isConnecting, connectingWallet, connect, disconnect } =
     useWallet();
   // Tracks hover/focus expansion so collapsed-state tooltips can be
   // suppressed once the labels themselves are visible.
@@ -344,14 +344,21 @@ export default function Sidebar({
                       (type) => (
                         <button
                           key={type}
-                          onClick={() => {
-                            void connect(type);
-                            onCloseMobile();
+                          onClick={async () => {
+                            await connect(type);
+                            if (useWallet.getState().isConnected) {
+                              onCloseMobile();
+                            }
                           }}
                           disabled={isConnecting}
-                          className="w-full text-sm px-4 py-2.5 min-h-[44px] rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                          aria-busy={connectingWallet === type}
+                          className={`w-full text-sm px-4 py-2.5 min-h-[44px] rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors ${
+                            connectingWallet === type
+                              ? 'disabled:opacity-50'
+                              : ''
+                          }`}
                         >
-                          {isConnecting
+                          {connectingWallet === type
                             ? 'Connecting...'
                             : `Connect ${WALLET_LABELS[type]}`}
                         </button>

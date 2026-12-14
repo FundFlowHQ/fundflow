@@ -11,21 +11,24 @@ export default function ConnectWalletModal() {
   const { open, message, returnTo, close } = useGate();
   const { connect, isConnecting, error } = useWallet();
   const [busy, setBusy] = useState(false);
+  const [chosenWallet, setChosenWallet] = useState<WalletType | null>(null);
+  const [phase, setPhase] = useState<'connecting' | 'signing'>('connecting');
   const [localError, setLocalError] = useState<string | null>(null);
   const router = useRouter();
   if (!open) return null;
   const choose = async (type: WalletType) => {
-    setBusy(true); setLocalError(null);
+    setBusy(true); setLocalError(null); setChosenWallet(type); setPhase('connecting');
     try {
       await connect(type);
       const s = useWallet.getState();
       if (!s.isConnected || !s.address) throw new Error(s.error || 'Connection failed.');
+      setPhase('signing');
       await ensureAuth();
       close(true);
       if (returnTo) router.push(returnTo);
     } catch (e) {
       setLocalError(e instanceof Error ? e.message : 'Connection failed.');
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setChosenWallet(null); }
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true">
@@ -38,8 +41,11 @@ export default function ConnectWalletModal() {
         </p>
         {(['freighter', 'xbull'] as WalletType[]).map((t) => (
           <button key={t} disabled={busy || isConnecting} onClick={() => void choose(t)}
-            className="w-full mb-2 rounded-lg border px-4 py-3 min-h-[44px] text-left font-medium hover:bg-gray-50 dark:hover:bg-neutral-800 disabled:opacity-50">
-            Connect {WALLET_LABELS[t]}
+            aria-busy={chosenWallet === t && busy}
+            className={`w-full mb-2 rounded-lg border px-4 py-3 min-h-[44px] text-left font-medium hover:bg-gray-50 dark:hover:bg-neutral-800 ${chosenWallet === t ? 'disabled:opacity-50' : ''}`}>
+            {chosenWallet === t && busy
+              ? phase === 'signing' ? 'Waiting for signature…' : 'Connecting…'
+              : `Connect ${WALLET_LABELS[t]}`}
           </button>
         ))}
         {(localError || error) && <p className="text-sm text-red-500 mt-2">{localError || error}</p>}
