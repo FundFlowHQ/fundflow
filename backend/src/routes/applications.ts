@@ -4,6 +4,7 @@ import {
   buildApplyTransaction,
   buildVoteTransaction,
   buildDistributeTransaction,
+  txBuildErrorResponse,
 } from '../services/stellar';
 import { serializeBigInts, positiveIntId } from '../services/serialize';
 
@@ -53,7 +54,8 @@ router.post('/', async (req: Request, res: Response) => {
     res.json({ xdr });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'Failed to submit application' });
+    const { status, body } = txBuildErrorResponse(e, 'Failed to submit application');
+    res.status(status).json(body);
   }
 });
 
@@ -70,7 +72,8 @@ router.post('/:id/vote', async (req: Request, res: Response) => {
     res.json({ xdr });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'Failed to build vote transaction' });
+    const { status, body } = txBuildErrorResponse(e, 'Failed to build vote transaction');
+    res.status(status).json(body);
   }
 });
 
@@ -88,7 +91,8 @@ router.post('/:id/distribute', async (req: Request, res: Response) => {
     res.json({ xdr });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'Failed to build distribute transaction' });
+    const { status, body } = txBuildErrorResponse(e, 'Failed to build distribute transaction');
+    res.status(status).json(body);
   }
 });
 

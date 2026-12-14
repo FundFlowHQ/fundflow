@@ -4,7 +4,7 @@ import Link from 'next/link';
 import * as StellarSdk from '@stellar/stellar-sdk';
 import { buildContribution, recordContribution, getContributions, getPledges, addPledge, getSplits, saveSplits, Contribution, Pledge, SplitConfig } from '@/lib/api';
 import { quadraticEstimate, donorBadges } from '@/lib/funding';
-import { useWallet, signTransaction } from '@/lib/wallet';
+import { useWallet, signTransaction, describeSignError } from '@/lib/wallet';
 
 const NETWORK_PASSPHRASE = StellarSdk.Networks.TESTNET;
 const inputCls = 'px-3 py-2.5 min-h-[44px] rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-sm text-gray-900 dark:text-gray-100';
@@ -50,14 +50,17 @@ export default function PoolFunding({ poolId, creator }: { poolId: number; creat
     setBusy(true); setStatus(null);
     try {
       const built = await buildContribution(poolId, address, amt);
-      if (!built) throw new Error('Could not prepare contribution.');
+      if (!built?.xdr) throw new Error('The server responded without a transaction to sign, so nothing was sent. Try again; if it keeps happening, report this message.');
       const signResult: any = await signTransaction(built.xdr, { networkPassphrase: NETWORK_PASSPHRASE, address });
-      if (!signResult || signResult.error) throw new Error('Signing cancelled or failed.');
+      if (!signResult || signResult.error) throw new Error(describeSignError(signResult?.error));
       const signedXdr = signResult.signedTxXdr || signResult.signedXDR;
       const server = new StellarSdk.rpc.Server('https://soroban-testnet.stellar.org');
       const tx = StellarSdk.TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
       const sent = await server.sendTransaction(tx);
-      if (sent.status === 'ERROR') throw new Error('Contribution failed to submit.');
+      if (sent.status === 'ERROR') {
+        const code = (sent as any).errorResult?.result?.()?.code?.();
+        throw new Error(`The Stellar network rejected the signed contribution${code ? ` (${code})` : ''}. Nothing was sent; check your wallet is on Testnet with enough XLM, then try again.`);
+      }
       // Wait for on-chain SUCCESS before recording/showing success,
       // like the other transaction flows: a submitted-but-failed
       // payment must not be recorded as a contribution.
@@ -69,7 +72,7 @@ export default function PoolFunding({ poolId, creator }: { poolId: number; creat
         attempts++;
       }
       if (result.status !== 'SUCCESS') {
-        throw new Error('Contribution did not complete successfully on-chain.');
+        throw new Error(`The contribution did not complete on-chain (network status: ${result.status}). Refresh before retrying, in case it landed late.`);
       }
       const recorded = await recordContribution({ poolId, donor: address, amountXlm: amt, txHash: sent.hash });
       if (recorded) setContributions((p) => [...p, recorded]);

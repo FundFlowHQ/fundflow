@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { getPool, buildContributeTransaction } from '../services/stellar';
+import { getPool, buildContributeTransaction, txBuildErrorResponse } from '../services/stellar';
 import * as f from '../services/funding';
 import { addNotification } from '../services/inAppNotifications';
 import { requireAuth, actor } from '../services/auth';
@@ -20,7 +20,7 @@ router.post('/pools/:id/contribute', async (req:Request,res:Response)=>{
     if(!pool?.creator) return res.status(404).json({error:'Pool not found'});
     const xdr=await buildContributeTransaction({donor,recipient:pool.creator,amountXlm,poolId});
     res.json({xdr,recipient:pool.creator,note:'Direct payment to pool creator; contract has no top-up entrypoint yet.'});
-  }catch(e){ console.error('contribute error:',e); res.status(500).json({error:'Failed to build contribution transaction'}); }
+  }catch(e){ console.error('contribute error:',e); const {status,body}=txBuildErrorResponse(e,'Failed to build contribution transaction'); res.status(status).json(body); }
 });
 router.get('/contributions',(req,res)=>res.json(f.listContributions(req.query.poolId?Number(req.query.poolId):undefined)));
 router.post('/contributions',requireAuth,async(req,res)=>{const r=f.recordContribution({...(req.body??{}),donor:actor(req)}); if('error' in r) return res.status(400).json({error:r.error});

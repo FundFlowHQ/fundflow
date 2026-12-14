@@ -128,7 +128,7 @@ function CreatePoolPageInner() {
       });
 
       if (!result || !(result as any).xdr) {
-        setError('Failed to prepare transaction.');
+        setError('The server responded without a transaction to sign, so nothing was sent. Try again; if it keeps happening, report this message.');
         setTxStatus('error');
         setLoading(false);
         return;
@@ -162,7 +162,10 @@ function CreatePoolPageInner() {
       const sendResult = await server.sendTransaction(signedTx);
 
       if (sendResult.status === 'ERROR') {
-        setError('Transaction failed to submit.');
+        const code = (sendResult as any).errorResult?.result?.()?.code?.();
+        setError(
+          `The Stellar network rejected the signed transaction${code ? ` (${code})` : ''}. Nothing was recorded; check your wallet is on Testnet with enough XLM, then try again.`
+        );
         setTxStatus('error');
         setLoading(false);
         return;
@@ -178,7 +181,9 @@ function CreatePoolPageInner() {
       }
 
       if (getResult.status !== 'SUCCESS') {
-        setError('Transaction did not complete successfully.');
+        setError(
+          `The transaction did not complete (network status: ${getResult.status}). Check the pools page before retrying, in case it landed late.`
+        );
         setTxStatus('error');
         setLoading(false);
         return;
