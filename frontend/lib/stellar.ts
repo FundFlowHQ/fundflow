@@ -65,3 +65,35 @@ export async function getXLMBalance(publicKey: string): Promise<string | null> {
 export function xlmToStroops(xlm: number): string {
   return (xlm * 10_000_000).toFixed(0);
 }
+export type WalletFunding =
+  | { status: 'funded'; balanceXlm: number }
+  | { status: 'unfunded' }
+  | { status: 'unknown' };
+
+/**
+ * Check whether a wallet can pay a transaction fee before submitting.
+ * 'unfunded' is only returned when Horizon confirms the account does
+ * not exist on testnet; any other read failure is 'unknown' so the
+ * caller proceeds and lets the backend/network state the real cause.
+ */
+export async function checkWalletFunding(
+  publicKey: string
+): Promise<WalletFunding> {
+  try {
+    const account = await horizon.loadAccount(publicKey);
+    const native = account.balances.find(
+      (b: { asset_type: string }) => b.asset_type === 'native'
+    ) as { balance: string } | undefined;
+    if (!native) return { status: 'unknown' };
+    return { status: 'funded', balanceXlm: parseFloat(native.balance) };
+  } catch (e) {
+    const err = e as {
+      response?: { status?: number };
+      message?: string;
+    };
+    if (err?.response?.status === 404 || /not found/i.test(err?.message ?? '')) {
+      return { status: 'unfunded' };
+    }
+    return { status: 'unknown' };
+  }
+}
